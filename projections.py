@@ -59,15 +59,8 @@ FILM_PIPELINE = [
     # if they were still uncertain. Removed. A film belongs here only from
     # the moment it's added until its real numbers land in data/actor.json /
     # data/actress.json — check both files before adding a new title, and
-    # prune it the same day its composite gets filled in.
-    {
-        "title": "The Social Reckoning",
-        "release": "2026-10-09",
-        "box_office": (60, 100, 160),  # Oct 9; Social Network comp ($97M); award-season prestige
-        "rt": (76, 88, 96),            # Sorkin direction, Jeremy Allen White / Jeremy Strong
-        "actor":   ["Shep"],
-        "actress": [],
-    },
+    # prune it the same day its composite gets filled in. (The Social Reckoning, released Oct 9 and
+    # pulled after ~$9M, sat here until late Nov adding a phantom ~$100M draw to Shep's actor score.)
     {
         "title": "Avengers: Doomsday",
         "release": "2026-12-18",
