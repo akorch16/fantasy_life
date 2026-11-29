@@ -20,7 +20,7 @@
     "Buckley": 2.5,
     "Feder":   2.5,
     "Wu":      2.5,
-    "Fryar":   4.0,
+    "Fryar":    4.0,
     "Theo":    4.0,
     "Shep":    6.5,
     "Molmen":  9.0,
@@ -48,16 +48,16 @@
   },
   "MLS": {
     "Buckley":  2.5,
-    "Feder":    2.5,
-    "Fryar":    2.5,
+    "Feder":    4.0,
+    "Fryar":    4.0,
     "Jamzee":   0.0,
     "Jens":     0.0,
-    "Korch":    2.5,
+    "Korch":    4.0,
     "Mitchell": 2.5,
     "Molmen":   0.0,
     "Shep":     0.0,
     "Theo":     2.5,
-    "Tim":      2.5,
+    "Tim":      4.0,
     "Todd":     0.0,
     "Wu":       0.0
   },
@@ -97,7 +97,7 @@
     "Mitchell":2.5,
     "Theo":    2.5,
     "Fryar":   9.0,
-    "Korch":   4.0,
+    "Korch":    4.0,
     "Jamzee": 13.0
   },
   "NCAAB_Bracket": {
