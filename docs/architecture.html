@@ -125,9 +125,46 @@
   #legend .hint{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);color:var(--muted);line-height:1.45}
   .legtoggle{position:fixed;left:14px;bottom:14px;z-index:31;display:none}
 
+  /* ── Connections in the drawer ── */
+  .conn{display:flex;flex-direction:column;gap:6px}
+  .connbtn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--surface2);
+    border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);cursor:pointer;
+    font-family:'DM Sans';font-size:12.5px;line-height:1.35}
+  .connbtn:hover{border-color:var(--cyan)}
+  .connbtn .dir{font-family:'DM Mono';font-size:10px;color:var(--muted);min-width:34px;text-transform:uppercase}
+  .connbtn .what{color:var(--muted);font-size:11.5px}
+
+  /* ── Mobile list view (replaces the canvas under 720px) ── */
+  #listview{display:none}
+  .lsec{margin:4px 0 14px}
+  .lsec h3{font-family:'Bebas Neue';font-size:18px;letter-spacing:1.2px;opacity:.85;line-height:1}
+  .lsec .lsub{font-family:'DM Mono';font-size:10.5px;color:var(--muted);margin:3px 0 8px}
+  .lgrid{display:grid;grid-template-columns:1fr;gap:8px}
+  .node.lcard{scroll-margin-top:12px;position:relative;width:auto;left:auto;top:auto;min-height:0;padding:11px 12px}
+  .node.lcard .nlabel{font-size:14.5px}
+  .node.lcard .nsub{font-size:11px}
+  .node.lcard .nchip{font-size:10px}
+
   @media (max-width:720px){
     #legend{display:none}
     .brand{font-size:21px}.tag{display:none}
+    .zoombtn{display:none}
+    .flowrail{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:8px 12px;scrollbar-width:none}
+    .flowrail::-webkit-scrollbar{display:none}
+    .flowchip{white-space:nowrap;flex-shrink:0;padding:7px 12px;font-size:13px}
+    .flowrail .lbl{display:none}
+    #scroller{display:none}
+    #listview{display:block;position:absolute;top:110px;left:0;right:0;bottom:0;overflow-y:auto;
+      -webkit-overflow-scrolling:touch;padding:12px 16px 50vh}
+    #drawer{top:auto;bottom:0;width:100%;max-width:100%;height:62vh;border-left:none;
+      border-top:1px solid var(--border);border-radius:16px 16px 0 0;transform:translateY(100%);
+      box-shadow:0 -12px 40px rgba(0,0,0,.55)}
+    #drawer.open{transform:translateY(0)}
+    .dhead .dtitle{font-size:26px}
+    .stepper.show{position:fixed;left:0;right:0;bottom:0;z-index:70;justify-content:center;margin:0;
+      padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(19,22,29,.97);border-top:1px solid var(--border)}
+    body.flowing #drawer{bottom:56px;height:56vh}
+    .stepper .btn{padding:9px 14px;font-size:14px}
   }
 </style>
 </head>
@@ -176,6 +213,8 @@
   </div>
 </div>
 
+<div id="listview" aria-label="System map as a list"></div>
+
 <div id="legend">
   <h5>Layers</h5>
   <div class="legrow"><span class="legswatch" style="background:#ef4444"></span>Orchestration (the clock)</div>
@@ -186,7 +225,7 @@
   <div class="legrow"><span class="legswatch" style="background:#22c55e"></span>Outputs</div>
   <div class="legrow"><span class="legswatch" style="background:#e879f9"></span>Presentation</div>
   <div class="legrow"><span class="legswatch" style="background:#fb923c"></span>Client state</div>
-  <div class="hint">Click any <b>node</b> or <b>arrow</b> for detail + interview talking points. Dashed = legacy / not in prod.</div>
+  <div class="hint">Click any <b>node</b> or <b>arrow</b> for detail + interview talking points; the drawer lists its connections. Dashed = invokes / legacy.</div>
 </div>
 
 <div id="drawer">
@@ -204,394 +243,456 @@
    DATA MODEL  —  nodes, edges, flows
    ============================================================ */
 const LAYERS = [
-  {id:"orch",    label:"ORCHESTRATION",  sub:"GitHub Actions cron · the heartbeat",            y:0,    h:108, color:"rgba(239,68,68,.05)"},
+  {id:"orch",    label:"ORCHESTRATION",  sub:"GitHub Actions + a Claude scheduled task · the heartbeat", y:0,    h:108, color:"rgba(239,68,68,.05)"},
   {id:"ext",     label:"EXTERNAL SOURCES",sub:"public APIs & sites · the environment",         y:120,  h:118, color:"rgba(168,85,247,.05)"},
-  {id:"ingest",  label:"INGESTION",      sub:"scrapers + hand-curated overrides",              y:258,  h:104, color:"rgba(34,211,238,.05)"},
+  {id:"ingest",  label:"INGESTION",      sub:"scrapers + hand-curated files",                  y:258,  h:104, color:"rgba(34,211,238,.05)"},
   {id:"store",   label:"STORAGE",        sub:"Supabase (Postgres/REST) + in-code static dicts",y:382,  h:128, color:"rgba(45,125,210,.05)"},
-  {id:"proc",    label:"PROCESSING",     sub:"Python compute · runs in the daily job",         y:530,  h:128, color:"rgba(245,158,11,.05)"},
+  {id:"proc",    label:"PROCESSING",     sub:"Python compute · runs in the scheduled jobs",    y:530,  h:128, color:"rgba(245,158,11,.05)"},
   {id:"out",     label:"OUTPUTS",        sub:"committed JSON · static 'API' served by Pages",  y:678,  h:104, color:"rgba(34,197,94,.05)"},
   {id:"present", label:"PRESENTATION",   sub:"static HTML (docs/) on GitHub Pages",            y:802,  h:118, color:"rgba(232,121,249,.05)"},
-  {id:"client",  label:"CLIENT STATE",   sub:"browser ↔ Supabase, no backend",                y:940,  h:104, color:"rgba(251,146,60,.05)"},
-  {id:"scale",   label:"AT SCALE",       sub:"conceptual patterns · Robinhood-size talking points",y:1062, h:160, color:"rgba(255,255,255,.02)"},
+  {id:"client",  label:"CLIENT STATE",   sub:"browser ↔ Supabase, no app server",              y:940,  h:104, color:"rgba(251,146,60,.05)"},
+  {id:"scale",   label:"AT SCALE",       sub:"patterns · two now built small, one still conceptual",y:1062, h:160, color:"rgba(255,255,255,.02)"},
 ];
-const CANVAS_W = 1560, CANVAS_H = 1240, PADX = 28, NODEW = 158;
+const CANVAS_W = 2040, CANVAS_H = 1240, PADX = 28, NODEW = 158;
 
 function L(id){return LAYERS.find(l=>l.id===id);}
 function nodeY(layerId){return L(layerId).y + 44;}
 
 const NODES = [
   /* ---------- ORCHESTRATION ---------- */
-  {id:"daily", c:"orch", icon:"⏰", label:"daily.yml", sub:"cron 0 8 * * *", xn:0.30,
-   chips:["cron","pipeline"],
+  {id:"daily", c:"orch", icon:"⏰", label:"daily.yml", sub:"6:48 AM ET · dispatched", xn:0.00,
+   chips:["batch","pipeline"],
    detail:{kind:"GitHub Actions workflow",files:".github/workflows/daily.yml",
-    role:"The heartbeat. Every day at 08:00 UTC it runs the whole pipeline in one job, then commits the two output JSONs to <code>main</code> — and the commit itself is the deploy.",
-    io:[["trigger","cron <code>0 8 * * *</code> + manual workflow_dispatch"],
-        ["steps","checkout → pip install → scrapers.py → scoring.py → projections.py → headline.py → sanity-check → commit+push"],
-        ["commit","<code>chore: update scores + projections …</code> with <code>git pull --rebase origin main</code> before push"]],
-    fail:["projections & headline run <code>continue-on-error: true</code> — an API outage is swallowed, the job still 'succeeds' with stale data",
-          "Race on main: 4–5 bot commits/day; a feature branch open >a few hours collides with the rebase-push window"],
-    concept:["Cron orchestration of a sequential batch pipeline","'Commit-as-deploy' — git history is the deploy log & audit trail","Partial-failure tolerance via continue-on-error (availability over consistency)","Shared-mutable-state concurrency: the push race on main"]}},
+    role:"The heartbeat. A Claude scheduled task dispatches it at 6:48 AM Eastern; the whole pipeline runs in one job and commits the output JSONs to <code>main</code> — the commit itself is the deploy. GitHub's own cron (12:17 UTC) is only a backup, because it was starting 4–9 hours late.",
+    io:[["trigger","workflow_dispatch from a Claude scheduled task (6:48 AM ET) · backup cron <code>17 12 * * *</code>"],
+        ["gate","a first job skips the backup run if a successful run already happened today (Eastern)"],
+        ["steps","scrapers.py → scoring.py → projections.py → scoring_2027.py → headline.py → sanity-check → commit+push"],
+        ["commits","scores.json, projections.json, projection_history.json, sb_settled.json, scores_2027.json, standings_2027.json, nascar_chase.json"]],
+    fail:["projections, scoring_2027 and headline run <code>continue-on-error: true</code> — an API outage is swallowed and the run still shows green (the headline froze Oct 22–30 this way)",
+          "Race on main: several bot commits a day; <code>git pull --rebase</code> before push"],
+    concept:["Cron orchestration of a sequential batch pipeline","An external scheduler as the clock when the platform's cron is unreliable, with the platform cron kept as an idempotent backup","'Commit-as-deploy' — git history is the deploy log & audit trail","Partial-failure tolerance via continue-on-error (availability over consistency) — and why it needs a staleness alert"]}},
 
-  {id:"headlineyml", c:"orch", icon:"📰", label:"headline.yml", sub:"manual · --force", xn:0.50,
+  {id:"oddsyml", c:"orch", icon:"⏱️", label:"odds.yml", sub:"hourly at :23", xn:0.14,
+   chips:["cron","settlement"],
+   detail:{kind:"GitHub Actions workflow",files:".github/workflows/odds.yml · projections.py run_odds_only()",
+    role:"Every hour (except 08:xx UTC) it runs <code>projections.py --odds-only</code>: refreshes Kalshi prop odds in projections.json without re-running the Monte Carlo, auto-settles props whose markets resolved, pays winners through the ledger, and keeps a GitHub issue listing overdue unsettled props.",
+    io:[["trigger","cron <code>23 0-7,9-23 * * *</code> + manual"],["writes","projections.json prop_odds · sb_ledger via db.settle_sb_bet"],["commits","only when odds or settlements actually changed"]],
+    fail:["Skips 08:xx to avoid a push race with the daily job","Kalshi outage → props keep their last odds"],
+    concept:["Two cadences over one artifact: a cheap hourly patch vs a full daily recompute","Idempotent settlement (re-running pays nothing twice)"]}},
+
+  {id:"audityml", c:"orch", icon:"🩺", label:"audit.yml", sub:"1st & 15th", xn:0.28,
+   chips:["health-check"],
+   detail:{kind:"GitHub Actions workflow",files:".github/workflows/audit.yml · audit.py",
+    role:"Twice a month it runs <code>audit.py</code> — scripted health checks — and opens a GitHub issue assigned to the owner, so the results arrive by email. The judgment half is the <code>/fl-audit</code> runbook.",
+    io:[["checks","unmatched picks · stale/unfrozen categories · bonus bookkeeping · FILM_PIPELINE double-counts · projection invariant · calendar validity and search coverage"],["output","GitHub issue labelled <code>audit</code>, assigned to akorch16"]],
+    fail:["<code>audit.py … || true</code>: a crashing audit still opens an issue","GitHub cron fires hours (or a day) late"],
+    concept:["Invariant checks as a scheduled job","An alert nobody receives is not an alert — routing (assignment → email) matters as much as detection"]}},
+
+  {id:"headlineyml", c:"orch", icon:"📰", label:"headline.yml", sub:"manual · dry_run", xn:0.42,
    chips:["manual"],legacyish:true,
    detail:{kind:"GitHub Actions workflow",files:".github/workflows/headline.yml",
-    role:"Manual-dispatch-only re-run of the headline step, always passing <code>--force</code> to bypass the dedup guard. Scheduled headline generation now lives inside daily.yml; this exists for one-off refreshes.",
-    io:[["trigger","workflow_dispatch only (no cron)"],
+    role:"Manual re-run of the headline step, always with <code>--force</code> to bypass the dedup guard. A <code>dry_run</code> input prints every query, every dropped article and the headline, and writes nothing — the test harness for tuning the search.",
+    io:[["trigger","workflow_dispatch only"],["dry_run","full pipeline with the repo's API keys; commit step skipped"],
         ["push","<code>git pull --rebase -X ours origin main</code> — keeps its own version on conflict"]],
     fail:["<code>-X ours</code> can clobber a concurrent scores.json update if timing is unlucky"],
-    concept:["Idempotency override (--force) vs the guard","Conflict strategy as policy (-X ours = 'I win')"]}},
+    concept:["Idempotency override (--force) vs the guard","A dry-run mode in production as the experiment harness"]}},
 
-  {id:"ghpages", c:"orch", icon:"🌐", label:"GitHub Pages", sub:"serves docs/", xn:0.70,
+  {id:"ghpages", c:"orch", icon:"🌐", label:"GitHub Pages", sub:"serves docs/", xn:0.62,
    chips:["CDN","static"],
-   detail:{kind:"Static hosting",files:"docs/ (.nojekyll, CNAME)",
+   detail:{kind:"Static hosting",files:"docs/ (.nojekyll, CNAME fantasylife.org)",
     role:"Serves everything in <code>docs/</code> as a static site on every push to main. No server, no build step — the JSON files are read directly by the browser.",
-    io:[["serves","all docs/*.html, scores.json, projections.json, images"],
+    io:[["serves","all docs/*.html, scores.json, projections.json, calendar.json, images"],
         ["deploy","auto-rebuild on push to main"]],
     fail:["No atomic deploy: a half-committed JSON would serve broken data until the next commit","Cache/CDN lag after a push"],
     concept:["JAMstack / static-first architecture","The 'database' is a committed JSON file behind a CDN","Read-scaling for free; write path is the only complex part"]}},
 
-  {id:"skills", c:"orch", icon:"🛠️", label:"Claude Skills", sub:"fl-merge · fl-bonus · …", xn:0.88,
+  {id:"skills", c:"orch", icon:"🛠️", label:"Claude Skills", sub:"fl-merge · fl-settle · …", xn:0.82,
    chips:["ops","runbook"],
    detail:{kind:"Operational runbooks (.claude/commands + workflows)",files:".claude/commands/*.md · .github/workflows/dump-sb.yml",
-    role:"Eight codified runbooks that hide operational complexity: fl-merge (squash-ship), fl-bonus (award points), fl-settle (event-resolution checklist), fl-bet, fl-headline, fl-repair, fl-category-fix, learning. Plus <code>dump-sb.yml</code> (workflow_dispatch) for Supabase sportsbook diagnostics (<code>--dump-sb</code> / <code>--repair-korch</code>).",
-    io:[["fl-settle","the multi-file dance: bonuses.json + sportsbook.html BETS + projections.py _PROP_DEFS + data/sb_settled.json, then merge"],
-        ["fl-merge","conflict rules: scores/projections.json → take origin/main; code/html → take HEAD; bonuses.json → manual merge"],
-        ["dump-sb.yml","workflow_dispatch → python db.py --dump-sb (inspect sb_players/sb_bets) or --repair-korch (one-time bet insert)"]],
-    fail:["Skills encode the DRY violations rather than fixing them (e.g. prop ids must match across 2 files by hand)"],
+    role:"Codified runbooks: fl-merge (squash-ship), fl-bonus, fl-settle, fl-bet, fl-headline, fl-repair, fl-category-fix, fl-audit, fl-draft-prep. Plus <code>dump-sb.yml</code> (workflow_dispatch) to inspect live Supabase sportsbook state.",
+    io:[["fl-settle","append <code>{id, outcome}</code> to data/sb_settled.json — the hourly odds job pays and pins it"],
+        ["fl-merge","conflict rules: generated JSON → take origin/main; code/html → take HEAD; bonuses.json → manual merge"],
+        ["dump-sb.yml","python db.py --dump-sb, or --migrate-ledger to re-verify the ledger fold"]],
+    fail:["Skills still encode some coordinated edits (prop ids must match in sportsbook.html and projections.py)"],
     concept:["Runbooks-as-code: encoding tribal ops knowledge","Reduces change-failure rate for multi-step, multi-file edits","A smell detector — a skill exists because the design forces coordinated edits"]}},
 
   /* ---------- EXTERNAL SOURCES ---------- */
-  {id:"espn", c:"ext", icon:"🏟️", label:"ESPN API", sub:"NBA·NCAAB·Tennis·fallbacks", xn:0.02,
+  {id:"espn", c:"ext", icon:"🏟️", label:"ESPN API", sub:"standings · polls · 2027", xn:0.000,
    chips:["public","403-prone"],
-   detail:{kind:"External REST API",files:"scrapers.py:49 _espn_standings()",
-    role:"Public ESPN endpoints, hit as primary for NCAAB and as a fallback for NHL/MLB/Golf/Tennis. Tries 3 URL variants per call.",
+   detail:{kind:"External REST API",files:"scrapers.py _espn_standings() · scoring_2027.py",
+    role:"Public ESPN endpoints. For 2026: fallback for NHL/MLB, tennis rankings, and first tier for MLS and NASCAR standings. For the 2027 league: the primary source for NFL, NBA, college football and college basketball standings and polls.",
     io:[["data","standings / top-25 polls / rankings JSON"],["auth","none (browser-like headers)"]],
-    fail:["403/IP-blocks (this is what kills MLS & NASCAR)","Returns [] on failure → empty data can be silently saved"],
+    fail:["403s from datacenter IPs on some endpoints","Returns [] on failure → callers must not save empty data"],
     concept:["Adapter per source with a fallback ladder","Scraping public APIs = brittle, unversioned contract"]}},
-  {id:"nhlapi", c:"ext", icon:"🏒", label:"NHL API", sub:"api-web.nhle.com", xn:0.12,chips:["official"],
-   detail:{kind:"External REST API",files:"scrapers.py:93 _nhl_official_standings()",
-    role:"Official NHL stats API — primary source for NHL, with ESPN as fallback. Computes <code>points_pct = pts/(gp*2)</code>.",
+  {id:"nhlapi", c:"ext", icon:"🏒", label:"NHL API", sub:"api-web.nhle.com", xn:0.091,chips:["official"],
+   detail:{kind:"External REST API",files:"scrapers.py _nhl_official_standings() · scoring_2027.py",
+    role:"Official NHL stats API — primary for NHL (2026 and 2027), with ESPN as fallback. Computes <code>points_pct = pts/(gp*2)</code>.",
     io:[["data","<code>{team, points_pct}</code> list"]],fail:["raise_for_status → caught, falls back to ESPN"],
     concept:["Prefer the official contract; keep a scraped fallback"]}},
-  {id:"mlbapi", c:"ext", icon:"⚾", label:"MLB Stats API", sub:"statsapi.mlb.com", xn:0.22,chips:["official"],
-   detail:{kind:"External REST API",files:"scrapers.py:140 _mlb_statsapi_standings()",
-    role:"Official MLB stats API. Checks total games-played to detect pre-season and avoid saving junk early data.",
-    io:[["data","<code>{team, win_pct, gp}</code>"]],fail:["pre-season guard prevents writing 0-0 noise"],
-    concept:["Input validation at ingest (reject implausible data)"]}},
-  {id:"owgr", c:"ext", icon:"⛳", label:"PGA Tour GraphQL", sub:"orchestrator.pgatour.com", xn:0.32,chips:["graphql","live-owgr"],
+  {id:"mlbapi", c:"ext", icon:"⚾", label:"MLB Stats API", sub:"statsapi.mlb.com", xn:0.182,chips:["official"],
+   detail:{kind:"External REST API",files:"scrapers.py _mlb_statsapi_standings() · headline.py mlb_official_snippets()",
+    role:"Official MLB stats API. Standings for scoring, and postseason series state for the headline, where it is authoritative over any news article.",
+    io:[["data","<code>{team, win_pct, gp}</code> · series state lines for FL News"]],fail:["pre-season guard prevents writing 0-0 noise"],
+    concept:["Input validation at ingest (reject implausible data)","Structured data beats retrieved text for facts that have a source of record"]}},
+  {id:"owgr", c:"ext", icon:"⛳", label:"PGA Tour GraphQL", sub:"orchestrator.pgatour.com", xn:0.273,chips:["graphql","live-owgr"],
    detail:{kind:"External GraphQL API",files:"scrapers.py PGATOUR_GRAPHQL_URL · PGATOUR_API_KEY · scrape_golf()",
-    role:"Official World Golf Ranking via the PGA Tour's public AppSync GraphQL endpoint (statId 186). owgr.com 404s entirely; ESPN /golf/pga/rankings returns 500 — both dead as of 2026-06. The PGA Tour AppSync key is embedded in pgatour.com's JS bundle; a 401 means the key rotated and needs refreshing.",
-    io:[["query","POST with <code>_OWGR_QUERY</code> (statId='186', tourCode='R')"],["data","<code>{playerName, rank}</code> per row"],["auth","<code>x-api-key</code> header (public AppSync key)"],["Accept-Encoding","must request gzip/deflate — not brotli (requests can't decode br)"]],
-    fail:["Key rotation (401) → scrape_golf() returns False → scoring falls back to GOLF_2026_OWGR_STATIC frozen dict","owgr.com and ESPN golf are permanently blocked from datacenter IPs"],
-    concept:["Public AppSync key embedded in client JS — not secret, but can rotate","Accept-Encoding negotiation: choosing a codec the client library can decode","Static snapshot as last resort when all live sources fail"]}},
-  {id:"yahoo", c:"ext", icon:"📈", label:"Yahoo Finance", sub:"query1.finance…", xn:0.42,chips:["per-ticker"],
-   detail:{kind:"External API",files:"scrapers.py:412 scrape_stock()",
-    role:"YTD stock chart per ticker (one request each). Computes % change from Jan-1 baseline; shorts are negated downstream.",
-    io:[["data","<code>{ticker, current_price, jan1_price, ytd_pct_raw}</code>"]],fail:["bad ticker → skipped, others continue (partial success)"],
-    concept:["Fan-out of N independent calls; partial-failure isolation"]}},
-  {id:"imf", c:"ext", icon:"🌍", label:"IMF DataMapper", sub:"GDP growth", xn:0.52,chips:["hand-preferred"],
-   detail:{kind:"External API",files:"scrapers.py:444 scrape_country_gdp()",
-    role:"GDP-growth forecasts by ISO code. In practice scoring prefers the hand-edited <code>data/country.json</code>; the scraper is the fallback.",
+    role:"Official World Golf Ranking via the PGA Tour's public AppSync GraphQL endpoint (statId 186). owgr.com 404s; ESPN golf rankings return 500. The AppSync key is embedded in pgatour.com's JS bundle; a 401 means it rotated.",
+    io:[["query","POST with <code>_OWGR_QUERY</code> (statId='186', tourCode='R')"],["data","<code>{playerName, rank}</code> per row"],["auth","<code>x-api-key</code> header (public AppSync key)"]],
+    fail:["Key rotation (401) → scrape_golf() returns False → scoring falls back to GOLF_2026_OWGR_STATIC"],
+    concept:["Public key embedded in client JS — not secret, but can rotate","Static snapshot as last resort when all live sources fail"]}},
+  {id:"yahoo", c:"ext", icon:"📈", label:"Yahoo Finance", sub:"daily closes", xn:0.364,chips:["per-ticker"],
+   detail:{kind:"External API",files:"scrapers.py scrape_stock() · stock_vol.py · headline.py stock_official_snippets()",
+    role:"Per-ticker price history, one request each. Scoring uses year-to-date % change (shorts negated); projections pull ~6 months of daily closes for volatility and correlation; the headline gets exact moves for picks that moved ≥3% on the day or ≥7% over five sessions.",
+    io:[["data","daily closes per ticker"]],fail:["bad ticker → skipped, others continue (partial success)","A run during market hours can read a partial-day bar"],
+    concept:["Fan-out of N independent calls; partial-failure isolation","One feed, three consumers with different needs"]}},
+  {id:"imf", c:"ext", icon:"🌍", label:"IMF DataMapper", sub:"GDP growth", xn:0.455,chips:["unused-by-scoring"],
+   detail:{kind:"External API",files:"scrapers.py scrape_country_gdp()",
+    role:"GDP-growth forecasts by ISO code. The scraper still runs, but scoring reads the hand-edited <code>data/country.json</code> and uses the scraped value only if that file is missing.",
     io:[["data","<code>{country, gdp_growth_pct}</code>"]],
     concept:["Human-curated source-of-truth over a flaky API"]}},
-  {id:"wikipedia", c:"ext", icon:"🎵", label:"Wikipedia", sub:"Billboard charts", xn:0.62,chips:["HTML-scrape"],
-   detail:{kind:"HTML scrape",files:"scrapers.py:492 scrape_billboard()",
-    role:"Parses two Wikipedia chart pages with BeautifulSoup to count #1 weeks and Hot-100 weeks per artist. Musician score = 2×num1 + hot100.",
-    io:[["data","<code>{artist, num1_weeks, hot100_weeks}</code>"]],fail:["Fragile to page-format changes; silent empty on selector miss"],
-    concept:["HTML scraping = parsing an unversioned UI as an API"]}},
-  {id:"kalshi", c:"ext", icon:"📊", label:"Kalshi", sub:"prediction markets", xn:0.745,chips:["RSA-PSS","odds"],
-   detail:{kind:"Signed REST API",files:"projections.py:188 _kalshi_sign() · :505 KNOWN_SERIES",
-    role:"Live prediction-market prices used as the top tier of the odds chain. Requests are RSA-PSS signed (timestamp+method+path).",
-    io:[["auth","RSA-PSS sig → Bearer token → unauthenticated (3-tier)"],["data","yes_bid/ask dollars per market title"]],
-    fail:["Event-level tickers 404 on the new host","Settled markets return null prices → must be filtered","Bad PEM → signer throws, silently degrades to static FALLBACK"],
+  {id:"billboard", c:"ext", icon:"🎵", label:"billboard.com", sub:"weekly Hot 100", xn:0.545,chips:["HTML-scrape"],
+   detail:{kind:"HTML scrape",files:"scrapers.py scrape_billboard() · _billboard_top10() · headline.py billboard_official_snippets()",
+    role:"Reads the top 10 of every 2026 weekly Hot 100 issue straight from billboard.com. Musician score = 2 × weeks at #1 + top-10 song-weeks. The headline also reads the two newest issues for No. 1 changes and each pick's move.",
+    io:[["data","<code>{artist, num1_weeks, hot100_weeks, songs[]}</code>"]],fail:["Refuses to save if any published week fails, so a partial year never overwrites a full one"],
+    concept:["HTML scraping = parsing an unversioned UI as an API","All-or-nothing writes for aggregates"]}},
+  {id:"omdb", c:"ext", icon:"🎬", label:"Box Office Mojo · OMDb", sub:"grosses · RT scores", xn:0.636,chips:["two-source"],
+   detail:{kind:"HTML listing + REST API",files:"scrapers.py _fetch_domestic_grosses() · _omdb_lookup()",
+    role:"Domestic box office from Box Office Mojo's year listing (fallback The Numbers); Rotten Tomatoes critic score from OMDb. OMDb's own BoxOffice field is a stale snapshot, so it is only a last resort. Film score = RT% × domestic $M.",
+    io:[["match","roster titles matched by a case- and punctuation-insensitive key"],["auth","OMDB_API_KEY (free tier, 1,000/day)"]],
+    fail:["A title that doesn't match the listing scores nothing until its official title is used"],
+    concept:["Merge two partial sources per field (live wins when present)"]}},
+  {id:"nascarfeed", c:"ext", icon:"🏁", label:"cf.nascar.com", sub:"Chase points · races", xn:0.727,chips:["actions-only"],
+   detail:{kind:"External JSON feeds",files:"nascar_chase.py · data/nascar_chase.json",
+    role:"NASCAR's own points and race-list feeds, used by the projections to race out the remaining Chase events. Reachable from GitHub Actions only; the daily job commits a snapshot.",
+    io:[["data","live points table + remaining races"]],fail:["Unreachable outside Actions → the snapshot is used while no listed race has run"],
+    concept:["Snapshot-to-repo so local runs work without network access"]}},
+  {id:"kalshi", c:"ext", icon:"📊", label:"Kalshi", sub:"prediction markets", xn:0.818,chips:["RSA-PSS","odds"],
+   detail:{kind:"Signed REST API",files:"projections.py _kalshi_sign() · KNOWN_SERIES",
+    role:"Live prediction-market prices: the top tier of the odds chain, the calibration target for the MLS and NASCAR models, and the trigger for auto-settling props. Requests are RSA-PSS signed (timestamp+method+path).",
+    io:[["auth","RSA-PSS sig → Bearer token → unauthenticated (3-tier)"],["data","yes_bid/ask per market"]],
+    fail:["Settled markets return null prices → must be filtered","Bad PEM → signer throws, silently degrades to static FALLBACK"],
     concept:["Cryptographic request signing (replay-resistant auth)","Graceful auth degradation","External price feed as an optional enrichment"]}},
-  {id:"tavily", c:"ext", icon:"🔎", label:"Tavily", sub:"news search", xn:0.86,chips:["news"],
-   detail:{kind:"External API",files:"headline.py:38 search_news()",
-    role:"News-search API. Fires ~8–10 targeted queries (one per active event class) so no category gets starved, last-3-days window.",
-    io:[["data","title + 300-char snippet per result, deduped by title"]],fail:["No key / no results → headline generation aborts (no hallucination)"],
-    concept:["Query fan-out to guarantee coverage","Grounding an LLM with retrieved facts (RAG-lite)"]}},
-  {id:"anthropic", c:"ext", icon:"🤖", label:"Anthropic", sub:"Claude (headline)", xn:0.96,chips:["LLM"],
-   detail:{kind:"LLM API",files:"headline.py:98 generate_headline() · model claude-sonnet-4-6",
-    role:"Writes the ~50-word FL-News ticker from the Tavily snippets only. Prompt forbids using training knowledge (no stale casting claims, no invented scores).",
-    io:[["in","draft summary + news snippets (~1–2k tokens)"],["out","headline string (max 200 tokens)"]],
-    fail:["Refusal / API error → existing headline preserved","Cost ~$0.04/run → guarded (see dedup)"],
-    concept:["LLM as a constrained component in a deterministic pipeline","Prompt guardrails against hallucination","Cost control via a rate guard"]}},
+  {id:"tavily", c:"ext", icon:"🔎", label:"Tavily", sub:"news search", xn:0.909,chips:["news","1 credit/query"],
+   detail:{kind:"External API",files:"headline.py search_news() · tavily_usage() · settle_rules.py",
+    role:"News search for FL News. Each day: the in-season standing queries, then active picks in groups of 4 (max 8 groups), then quiet picks in groups of 7 rotating through the rest of a 20-query budget. topic=news, 8 results per query, 3-day window (7 for Billboard). Also used to settle series props.",
+    io:[["data","title + 300-char snippet per result, deduped by title, dated"],["cost","1 credit per basic search regardless of result count · ~24 queries/day of a 1,000/month plan"],["guard","a free usage call trims the plan from the end if credits are short"]],
+    fail:["No key / no results → headline generation is skipped (no hallucination)","Quota status (429/432/433) → stop searching, keep what was collected"],
+    concept:["Retrieval budget allocation: prioritise what is moving, rotate the rest","Grounding an LLM with retrieved facts (RAG)"]}},
+  {id:"anthropic", c:"ext", icon:"🤖", label:"Anthropic", sub:"Claude Sonnet 5.5", xn:1.0,chips:["LLM"],
+   detail:{kind:"LLM API",files:"headline.py generate_headline() · HEADLINE_MODEL = claude-sonnet-5-5 · settle_rules.py",
+    role:"Writes the FL News ticker. The prompt forces a FACTS section (each fact with a verbatim quote from a snippet) before the HEADLINE. Also makes the two independent reads that must agree before a series prop auto-settles.",
+    io:[["in","draft picks + dated snippets + official data lines + ~20 rules + calendar note"],["out","FACTS (discarded) + HEADLINE, 3–5 sentences, ≤60 words"],["settings","effort medium, max_tokens 16,000, server-side fallback on refusal, no sampling params"]],
+    fail:["Refusal, truncation or a missing HEADLINE section → old headline kept","The API began rejecting <code>temperature</code> in Oct 2026; the swallowed error froze the headline for 8 days"],
+    concept:["LLM as a constrained component in a deterministic pipeline","Cite-then-write output format","Cost control via a rate guard"]}},
 
   /* ---------- INGESTION ---------- */
-  {id:"scrapers", c:"ingest", icon:"🕷️", label:"scrapers.py", sub:"13 scrapers · refresh_all()", xn:0.30,
+  {id:"scrapers", c:"ingest", icon:"🕷️", label:"scrapers.py", sub:"15 categories · refresh_all()", xn:0.20,
    chips:["adapters","no-retry"],
-   detail:{kind:"Ingestion orchestrator",files:"scrapers.py:575 refresh_all()",
-    role:"Calls 13 <code>scrape_*()</code> adapters in sequence, each wrapped in try/except so one failure never stops the rest. Successful scrapes write a JSON blob to Supabase via <code>save_standing()</code>.",
-    io:[["in","8 external sources"],["out","Supabase <code>standings</code> (one JSONB row per category)"],["skip","checks <code>is_frozen()</code> first — NFL/NCAAF are frozen"]],
-    fail:["No retry / no backoff — a transient blip loses that category for the day","Empty result can be saved as empty data with no alert","MLS/NASCAR: hard 403, no working fallback"],
-    concept:["Adapter pattern (uniform interface over heterogeneous sources)","Bulkhead isolation (per-scraper try/except)","Missing resilience: no retry, no circuit breaker, no dead-letter","Circuit breaker: after N consecutive failures, open the circuit (stop calling upstream) for T seconds, then half-open (allow one probe). Prevents a flaky ESPN from holding up the whole pipeline","Retry with exponential backoff + jitter: retry after 2^n seconds ± 20% random jitter. Jitter prevents thundering herd when an upstream recovers and all clients retry simultaneously","Dead-letter queue (DLQ): failed scrape events go to a DLQ for manual inspection instead of being silently dropped. At scale: a Kafka DLQ topic","At Robinhood scale: market data feeds push to a Kafka topic per instrument (producers). Scoring, risk, and settlement each subscribe as independent consumer groups. Ingest rate and processing rate fully decouple — critical when a market open generates 100k events/sec"]}},
-  {id:"manualjson", c:"ingest", icon:"✍️", label:"data/*.json", sub:"hand-curated overrides", xn:0.70,
+   detail:{kind:"Ingestion orchestrator",files:"scrapers.py refresh_all()",
+    role:"Calls one <code>scrape_*()</code> adapter per category in sequence, each wrapped in try/except so one failure never stops the rest. Successful scrapes write a JSON blob to Supabase via <code>save_standing()</code>; frozen categories are skipped.",
+    io:[["in","ESPN, NHL, MLB, PGA Tour, Yahoo, IMF, billboard.com, Box Office Mojo/OMDb"],["out","Supabase <code>standings</code> (one JSONB row per category)"],["skip","checks <code>is_frozen()</code> first — finished seasons are frozen"]],
+    fail:["No retry / no backoff — a transient blip loses that category for the day","A summary lists any live category that failed, so a degraded run is visible in the log"],
+    concept:["Adapter pattern (uniform interface over heterogeneous sources)","Bulkhead isolation (per-scraper try/except)","Missing resilience: no retry, no circuit breaker, no dead-letter","Circuit breaker: after N consecutive failures, stop calling upstream for T seconds, then allow one probe","Retry with exponential backoff + jitter so recovering upstreams aren't stampeded","Dead-letter queue: failed events go somewhere inspectable instead of being dropped"]}},
+  {id:"calendar", c:"ingest", icon:"📅", label:"calendar.json", sub:"league calendar · SSOT", xn:0.50,
+   chips:["SSOT","hand-edited"],
+   detail:{kind:"Hand-edited config (served as JSON)",files:"docs/calendar.json",
+    role:"The single source of truth for season windows and events. The Calendar page renders from it, the headline plans every search from it, projections derive which events are finished from it, and the audit validates it.",
+    io:[["seasons[]","each category's window, its standing queries and its pick-query template"],["events[]","dated events, their search windows and a sim_key for projections"],["read by","headline.py · projections.py (EVENT_END) · calendar.html · audit.py"]],
+    fail:["A wrong date silently mis-gates searches → audit.py checks it and fails if any pick can't be searched"],
+    concept:["Configuration as data with many readers","Derived status (computed from dates, never typed)"]}},
+  {id:"manualjson", c:"ingest", icon:"✍️", label:"data/*.json", sub:"hand-curated overrides", xn:0.75,
    chips:["override","append-only"],
-   detail:{kind:"Hand-edited config/data",files:"data/bonuses.json · country.json · actor.json · sb_adjustments.json · …",
-    role:"Manual source-of-truth that <b>overrides</b> Supabase for specific categories — bonuses, country GDP (IMF), actor/actress composites — plus stale-data overrides for MLS/NASCAR. Also includes <code>sb_adjustments.json</code> for per-player BB balance adjustments applied in nightly recalc.",
-    io:[["bonuses.json","final totals per (category,player); append-only; overrides the bonuses table"],["country.json","hand-keyed IMF data; never Supabase"],["actor/actress","composite = (RT/100) × box-office $M"],["sb_adjustments.json","per-player baseline offset added in recalculate_sb_balance(); e.g. Jens=1438 → balance=2437"]],
+   detail:{kind:"Hand-edited config/data",files:"data/bonuses.json · country.json · actor.json · actress.json · mls.json · sb_settled.json · …",
+    role:"Manual source-of-truth that <b>overrides</b> Supabase for specific categories — bonuses, country, actor/actress rosters (which film counts for whom) — plus settlement outcomes for sportsbook props.",
+    io:[["bonuses.json","final totals per (category,player); append-only; overrides the bonuses table"],["country.json","hand-keyed data; never Supabase"],["actor/actress","roster + release dates; live box office and RT merged in per field"],["sb_settled.json","<code>{id, outcome}</code> per prop — the settlement source of truth"]],
     fail:["No schema validation — a typo'd player/category silently scores 0","bonuses.json is the one file with a 'manual merge' conflict rule"],
     concept:["Human-in-the-loop overrides layered above automation","File-over-DB for auditability (diffs in git)","Config precedence as an explicit, documented contract"]}},
 
   /* ---------- STORAGE ---------- */
-  {id:"dbpy", c:"store", icon:"🔌", label:"db.py", sub:"Supabase REST gateway", xn:0.40,
-   chips:["gateway","RMW-lock"],
-   detail:{kind:"Data-access layer",files:"db.py (≈560 lines)",
-    role:"The single Python gateway to Supabase REST. Every backend read/write (standings, bonuses, sportsbook settlement + balance recalc) goes through here. 10s timeout, no retry. Also exposes diagnostic CLI commands: <code>--dump-sb</code> (print all sb_players + sb_bets) and <code>--repair-korch</code> (one-time bet insert), runnable via <code>dump-sb.yml</code> workflow_dispatch.",
-    io:[["reads","get_all_standings():68, get_all_bonuses():166"],["writes","save_standing():119, add_bonus():191, settle_sb_bet():435, recalculate_sb_balance():497"],["recalc formula","balance = 1000 + adj(sb_adjustments.json) − wagered + won_returns"],["CLI","python db.py --dump-sb | --repair-korch (via dump-sb.yml)"]],
-    fail:["<code>add_bonus</code>/<code>update_balance</code> are read-modify-write guarded only by a <b>process-local</b> <code>threading.Lock</code> — useless across Gunicorn workers (the class of bug that wiped a balance)","No retry/backoff; exceptions logged, swallowed"],
-    concept:["Repository/gateway pattern (one chokepoint for persistence)","Read-modify-write race & why a process lock ≠ a distributed lock","Fix shape: conditional <code>UPDATE … WHERE balance = :old</code> + retry, or a DB constraint","CAP theorem: this system is AP (available + partition-tolerant) — scores still run if Supabase is unreachable. Robinhood must be CP for financial data — a lost trade is worse than temporary downtime","Distributed lock options: Redis Redlock (quorum across N Redis nodes), Postgres advisory lock (<code>pg_try_advisory_xact_lock</code>), or optimistic CAS (<code>UPDATE … WHERE balance = :expected</code>, retry if 0 rows affected)","Two-phase commit (2PC): coordinator asks all participants to prepare, then commit. Guarantees atomicity across services but blocks on participant failure. Most modern systems prefer sagas + compensating transactions over 2PC","Idempotent write shape: <code>place_bet(idempotency_key, player, wager)</code> — server stores the key; retries return the same result without double-charging. Critical for financial APIs"]}},
-  {id:"standings", c:"store", icon:"🗃️", label:"standings", sub:"Supabase · JSONB", xn:0.06,
+  {id:"standings", c:"store", icon:"🗃️", label:"standings", sub:"Supabase · JSONB", xn:0.02,
    chips:["JSONB","last-write-wins"],
-   detail:{kind:"Supabase table",files:"supabase_schema.sql · docs/sb-schema.sql",
-    role:"One row per category. The whole standings/rankings payload lives in a single <code>data</code> JSONB column, with <code>frozen</code> and <code>updated_at</code> flags.",
+   detail:{kind:"Supabase table",files:"supabase_schema.sql",
+    role:"One row per category. The whole standings payload lives in a single <code>data</code> JSONB column, with <code>frozen</code> and <code>updated_at</code> flags.",
     io:[["cols","category (PK), data (jsonb), frozen (bool), updated_at (tz)"],["written by","scrapers via save_standing (upsert)"],["read by","scoring.py get_all_standings"]],
-    fail:["Last-write-wins, single writer assumed","updated_at drives scoring's staleness check (>3d ⇒ stale badge)"],
-    concept:["Schemaless JSONB blob: write-flexibility vs query-ability tradeoff","Freshness metadata as a first-class column","Upsert = idempotent writes","GIN index: <code>CREATE INDEX ON standings USING GIN(data)</code> enables fast JSON containment queries (@>). Not needed at 13 rows; critical at millions","Normalization tradeoff: JSONB handles schema drift (any sport, any team name) but can't use B-tree on nested fields. Robinhood's holdings table is fully normalized (account_id, ticker, quantity) for join performance","Schema evolution: JSONB absorbs new fields without migrations. Normalized schemas need ALTER TABLE. Choose JSONB for heterogeneous/evolving read-heavy data; relational for stable high-volume join-heavy data","Write amplification: upsert writes the entire JSONB blob per update. At scale, use <code>jsonb_set()</code> for patch semantics to reduce write amplification"]}},
-  {id:"bonusestbl", c:"store", icon:"🎁", label:"bonuses", sub:"Supabase", xn:0.20,chips:["overridden"],
+    fail:["Last-write-wins, single writer assumed","A season rollover can overwrite a finished season unless the category is frozen (happened to NHL once)"],
+    concept:["Schemaless JSONB blob: write-flexibility vs query-ability tradeoff","Freshness metadata as a first-class column","Upsert = idempotent writes","Normalization tradeoff: JSONB absorbs schema drift but can't use B-tree on nested fields"]}},
+  {id:"bonusestbl", c:"store", icon:"🎁", label:"bonuses", sub:"Supabase", xn:0.17,chips:["overridden"],
    detail:{kind:"Supabase table",files:"supabase_schema.sql",
     role:"(category, player, points) rows for milestone/championship bonuses. At scoring time, <code>data/bonuses.json</code> overrides any matching row.",
-    io:[["unique","(category, player)"],["written by","app.py / add_bonus (RMW)"],["read by","scoring load_bonuses, merged under the file"]],
+    io:[["unique","(category, player)"],["written by","add_bonus (read-modify-write)"],["read by","scoring load_bonuses, merged under the file"]],
     concept:["Two-tier source-of-truth with file precedence","RMW concurrency on the write path"]}},
-  {id:"sbtables", c:"store", icon:"🎰", label:"sb_players / sb_bets", sub:"Supabase · sportsbook", xn:0.60,
-   chips:["server-auth-balance","insert-only-client"],
-   detail:{kind:"Supabase tables (current sportsbook)",files:"docs/sb-schema.sql · data/sb_adjustments.json",
-    role:"Backs the live sportsbook. <b>Server-authoritative</b> since 2026-06: <code>sb_players.balance</code> and <code>sb_bets.settled_outcome</code> are owned exclusively by <code>db.py recalculate_sb_balance()</code> (runs nightly in scoring.py). The browser is insert-only for new <code>sb_bets</code> rows — it never writes balance or settled_outcome.",
-    io:[["sb_players","name (PK), balance (server-computed nightly), updated_at"],["sb_bets","player, bet_id, side, wager, potential_return, settled_outcome (server-owned)"],["balance formula","1000 + adjustment(sb_adjustments.json) − wagered + won_returns"],["writers","browser inserts new bets; db.py owns balance + settled_outcome"]],
-    fail:["sbHydrate on page load must fetch the server balance — a stale localStorage balance is overwritten by the server value","Concurrent bets from two devices can still double-spend (balance check is still local); no server-side pre-check RPC yet"],
-    concept:["Client-authoritative state (trust model) vs server-authoritative","Two writers, no locking → lost updates","Fix shape: a <code>place_bet()</code> RPC that checks balance server-side + an append-only ledger","Event sourcing: make sb_bets append-only, compute balance as <code>SELECT SUM(delta) FROM ledger WHERE player = ?</code>. No lost-update bug possible — the Jens wipe couldn't happen if balance were derived, not stored","CQRS (Command Query Responsibility Segregation): write model = append-only ledger (events); read model = materialized balance (updated by a background projection). Writes and reads scale independently","Partition by player: at 1M users, hash-partition sb_players by player_id across N Postgres shards. Bets co-locate with their player on the same shard — avoids cross-shard joins on the hot path","Index design: composite index on <code>(player, settled_outcome)</code> for per-player open-bets query; partial index on <code>settled_outcome IS NULL</code> — only indexes the hot rows (unsettled bets), not the whole table","Optimistic concurrency: <code>UPDATE sb_players SET balance = :new WHERE name = :p AND balance = :expected</code>; if 0 rows affected, retry. Cheaper than a lock for low-contention writes"]}},
-  {id:"drafttables", c:"store", icon:"📋", label:"draft_sessions / picks", sub:"Supabase · draft room", xn:0.78,
+  {id:"dbpy", c:"store", icon:"🔌", label:"db.py", sub:"Supabase REST gateway", xn:0.36,
+   chips:["gateway"],
+   detail:{kind:"Data-access layer",files:"db.py",
+    role:"The single Python gateway to Supabase REST. Every backend read/write goes through here: standings, bonuses, settlement and balance recalculation. Also a CLI for diagnostics and one-off repairs.",
+    io:[["reads","get_all_standings(), get_all_bonuses()"],["writes","save_standing(), add_bonus(), settle_sb_bet() (writes ledger events), recalculate_sb_balance()"],["balance","<code>1000 + SUM(sb_ledger.delta)</code>, cached into sb_players.balance"],["CLI","--dump-sb · --migrate-ledger · --repair-*-freeze · --verify-anon-lockdown"]],
+    fail:["<code>add_bonus</code> is read-modify-write guarded by a process-local <code>threading.Lock</code> — no protection across processes","No retry/backoff; exceptions logged, swallowed"],
+    concept:["Repository/gateway pattern (one chokepoint for persistence)","Read-modify-write race & why a process lock ≠ a distributed lock","Derived balance: the cached column can always be rebuilt from the ledger"]}},
+  {id:"sbtables", c:"store", icon:"🎰", label:"sb_players / sb_bets / sb_ledger", sub:"Supabase · sportsbook", xn:0.55,
+   chips:["append-only","place_bet RPC"],
+   detail:{kind:"Supabase tables (sportsbook)",files:"docs/sb-schema.sql · docs/sb-ledger-schema.sql · docs/sb-ledger-phase3.sql",
+    role:"<code>sb_ledger</code> is the sole source of truth for balances: every bet placement, settlement and manual adjustment is an appended row. Row-level security lets only the service role write it, and triggers reject any UPDATE or DELETE. <code>sb_players.balance</code> is a cached projection. Bets go through the <code>place_bet</code> RPC, which locks the player row and checks the ledger balance server-side.",
+    io:[["sb_ledger","player, event_type, delta, bet_row_id — insert only"],["sb_bets","player, bet_id, side, wager, potential_return, settled_outcome (server-owned)"],["place_bet()","lock row FOR UPDATE → check balance → insert bet + ledger debit, in one transaction"],["writers","browser: the RPC only · db.py: settlement + recalc"]],
+    fail:["place_bet has no idempotency key: a client retry after a timeout could place a second bet"],
+    concept:["Event sourcing: balance = replay of events, so the 'Jens wipe' class of bug can't happen silently","CQRS: append-only write model, cached read model","Server-side atomic check-and-debit instead of a client-side balance check"]}},
+  {id:"drafttables", c:"store", icon:"📋", label:"draft_sessions / picks", sub:"Supabase · draft room", xn:0.72,
    chips:["realtime","serialized"],
    detail:{kind:"Supabase tables (draft)",files:"docs/draft-schema.sql",
     role:"Live snake-draft state, driven entirely from the browser. Turn order is serialized by <code>current_pick_idx</code>; clients subscribe to realtime changes + presence.",
     io:[["draft_sessions","status, draft_order (jsonb), current_pick_idx, timer fields"],["draft_picks","session_id, player, category, team, phase, pick_number"]],
-    fail:["Client-side timer can drift between devices","Concurrency bounded by single active picker (one writer at a time)"],
-    concept:["Serialized single-writer turn-taking (avoids most races)","Realtime pub/sub + presence","Optimistic local timer reconciled against server state"]}},
-  {id:"staticdicts", c:"store", icon:"🧊", label:"static dicts", sub:"frozen, in scoring.py", xn:0.92,
+    fail:["Client-side timer can drift between devices"],
+    concept:["Serialized single-writer turn-taking (avoids most races)","Realtime pub/sub + presence"]}},
+  {id:"staticdicts", c:"store", icon:"🧊", label:"static dicts", sub:"frozen, in scoring.py", xn:0.86,
    chips:["frozen"],
-   detail:{kind:"In-code constants",files:"scoring.py NFL_2025_STANDINGS:146 · NCAAF_2025_POLL:182 · GOLF/MLS/NASCAR static",
-    role:"Frozen data baked into scoring.py for categories with no live feed: NFL & NCAAF (2025 final), plus golf/MLS/NASCAR fallbacks when scrapers fail.",
-    io:[["used when","no Supabase row, or scraped data rejected as stale (e.g. MLS >50 pts)"]],
+   detail:{kind:"In-code constants",files:"scoring.py NFL_2025_STANDINGS · NCAAF_2025_POLL · golf/MLS/NASCAR static",
+    role:"Frozen data baked into scoring.py: NFL & NCAAF (2025 final), plus golf/MLS/NASCAR last-resort fallbacks.",
+    io:[["used when","no fresher Supabase row or local file — a freshness-timestamp comparison picks the newest source"]],
     concept:["Frozen reference data as code (versioned, reviewable)","Last tier of every fallback ladder"]}},
-  {id:"bbtables", c:"store", icon:"🏦", label:"bb_accounts / markets / bets", sub:"LEGACY betting", xn:0.99,
+  {id:"bbtables", c:"store", icon:"🏦", label:"bb_accounts / markets / bets", sub:"LEGACY betting", xn:1.0,
    legacy:true,chips:["server-auth"],
    detail:{kind:"Supabase tables (legacy)",files:"supabase_schema.sql",
     role:"The original 'Buckley Bucks' system behind the Flask app: real accounts (bcrypt), markets seeded from projections, server-side stake deduction & payouts. Not used by the current static sportsbook.",
-    io:[["bb_accounts","email, password_hash, balance (server-authoritative)"],["place_bet","deduct stake → insert bet; refunds on failure"],["settle_market","pay winners / zero losers"]],
-    concept:["Contrast with sb_*: server-authoritative, auth'd, balance-checked","Compensating action (refund) for non-atomic insert","Why it was replaced: login friction for a 13-person league"]}},
+    io:[["bb_accounts","email, password_hash, balance"],["place_bet","deduct stake → insert bet; refunds on failure"]],
+    concept:["Why it was replaced: login friction for a 13-person league"]}},
 
   /* ---------- PROCESSING ---------- */
-  {id:"draftpicks", c:"proc", icon:"📑", label:"draft_picks_2026.py", sub:"canonical config", xn:0.02,
+  {id:"draftpicks", c:"proc", icon:"📑", label:"draft_picks_*.py", sub:"canonical rosters", xn:0.02,
    chips:["SSOT","DRY-debt"],
-   detail:{kind:"Canonical config module",files:"draft_picks_2026.py",
-    role:"The one true map of 13 players × 15 categories (plus tennis gender). Imported by scoring, projections, and headline.",
-    io:[["exports","PLAYERS, DRAFT_PICKS_2026, TENNIS_GENDER"]],
-    fail:["Mirrored by hand in projections.py, headline.py, and two skill files — change it in 4 places or drift"],
-    concept:["Single-source-of-truth vs the DRY violation around it","Config-as-code; the highest-leverage cleanup in the repo"]}},
-  {id:"scoring", c:"proc", icon:"🧮", label:"scoring.py", sub:"rotisserie + bonuses", xn:0.20,
+   detail:{kind:"Canonical config modules",files:"draft_picks_2026.py · draft_picks_2027.py",
+    role:"The one true map of 13 players × 15 categories for each league year. Imported by scoring, headline and scoring_2027.",
+    io:[["exports","DRAFT_PICKS_2026 / DRAFT_PICKS_2027, players, tennis gender"]],
+    fail:["Still mirrored by hand in projections.py pick dicts — change both or drift"],
+    concept:["Single-source-of-truth vs the DRY violation around it","Config-as-code"]}},
+  {id:"scoring", c:"proc", icon:"🧮", label:"scoring.py", sub:"rotisserie + bonuses", xn:0.18,
    chips:["pure","idempotent"],
-   detail:{kind:"Scoring engine",files:"scoring.py:612 compute_all_scores()",
-    role:"Reads every category (Supabase → file → static fallback), ranks 13 players per category (rank 1 → 13 pts), adds bonuses, and writes the full leaderboard. Deterministic: same inputs ⇒ same output.",
-    io:[["in","standings + bonuses (+ data/*.json overrides + draft_picks)"],["out","docs/scores.json (players, history, freshness, headline preserved)"],["special","tennis women +0.5 rank; World-Cup country bonus capped at 13 with Olympics"]],
-    fail:["If Supabase is empty it preserves prior raw_values from the old scores.json (no silent zeroing)","Stale categories (>3d) get flagged but still scored"],
-    concept:["Pure recomputation = idempotent & reproducible","Layered fallback precedence per category","Staleness detection as observability","Rank-average for ties (RANK.AVG)","Stateless worker = horizontally scalable: scoring.py has no shared mutable state between runs. At scale, deploy N workers each processing a shard of categories in parallel — just partition the input","Batch vs streaming: daily batch (this system) vs Flink/Spark Streaming (Robinhood). Portfolio valuations update tick-by-tick, not once a day. Each market event triggers an incremental recompute on the affected positions","Materialized view: scores.json IS a materialized view. In a RDBMS: <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> allows reads while refreshing. Tradeoff: refresh cost vs query latency savings","Backpressure: without a queue between ingest and scoring, a burst of market events directly couples producers to this pipeline. A queue absorbs bursts; scoring drains at its own rate without blocking upstream"]}},
-  {id:"projections", c:"proc", icon:"🎲", label:"projections.py", sub:"Kalshi + Monte Carlo", xn:0.44,
+   detail:{kind:"Scoring engine",files:"scoring.py compute_all_scores()",
+    role:"Reads every category (Supabase / local file / static, newest wins), ranks 13 players per category (rank 1 → 13 pts, ties averaged), adds bonuses (capped at 13 per category, Country uncapped) and writes the full leaderboard.",
+    io:[["in","standings + bonuses + data/*.json + draft picks"],["out","docs/scores.json (players, history, freshness; headline preserved)"],["special","tennis women +0.5 rank"]],
+    fail:["If a source is empty it preserves prior raw values (no silent zeroing)","Stale categories get flagged but still scored"],
+    concept:["Pure recomputation = idempotent & reproducible","Layered fallback precedence per category","Rank-average for ties (RANK.AVG)","scores.json is a materialized view"]}},
+  {id:"projections", c:"proc", icon:"🎲", label:"projections.py", sub:"Kalshi + Monte Carlo", xn:0.38,
    chips:["sim","god-module"],
-   detail:{kind:"Projection / odds engine",files:"projections.py:990 simulate() · :653 compute_prop_odds()",
-    role:"Reads scores.json, fetches Kalshi odds, runs 10,000 Monte-Carlo season sims for win%/top-4%/percentiles, and prices every sportsbook prop through a 4-tier odds chain.",
-    io:[["odds chain","Kalshi live → Monte-Carlo pairwise → standings normal-approx (_mlb_h2h/_mls_h2h) → static FALLBACK"],["out","docs/projections.json (players + prop_odds{yes_pct,source})"],["sync","optionally upserts win%/top4% to Supabase"]],
-    fail:["FALLBACK goes stale if not pruned on settlement (drove the 2-0 vs 3-1 odds bug)","Does 4 jobs in ~1300 lines (Kalshi client + data + sim + prop defs)"],
-    concept:["Monte-Carlo simulation for a distribution, not a point estimate","Strategy/priority fallback chain with a labelled source per output","Separation-of-concerns critique: extract a kalshi.py client","Each prop tags its source (kalshi/model/static) = provenance","Embarrassingly parallel: 10k Monte Carlo iterations with no shared state between them. Fan out to N workers (AWS Lambda, Ray, Dask) — takes 50ms instead of 5s at scale","Fan-out/reduce pattern: distribute independent compute tasks, collect results, aggregate. Classic Map-Reduce shape (map = per-simulation, reduce = aggregate win%). The reduce step is a commutative monoid — any order of merging gives the same result","Cache-aside pattern: odds rarely change between ingest events. Check Redis cache keyed by <code>(event_id, odds_timestamp)</code>; on miss, compute and store with TTL = time to next market update","Streaming alternative: instead of a daily batch, a Flink job consumes an odds-update Kafka topic and recomputes affected props in near-real-time — latency drops from 24h to seconds"]}},
-  {id:"headline", c:"proc", icon:"🗞️", label:"headline.py", sub:"Tavily + Claude", xn:0.66,
+   detail:{kind:"Projection / odds engine",files:"projections.py simulate() · compute_prop_odds() · run_odds_only()",
+    role:"Reads scores.json, fetches Kalshi odds, runs 200,000 Monte Carlo season sims for win%, top-4% and percentiles, and prices every sportsbook prop through a 4-tier odds chain. Sub-models: MLS playoffs (mls_playoffs.py), NASCAR Chase (nascar_chase.py), correlated stock moves with crash jumps (stock_vol.py).",
+    io:[["odds chain","Kalshi live → Monte Carlo pairwise → standings normal-approx → static FALLBACK"],["out","docs/projections.json + a daily snapshot in projection_history.json"],["settles","auto-settles resolved props and pays through db.settle_sb_bet"],["not simulated","Musician: the current score is carried forward unchanged"]],
+    fail:["Static FALLBACK odds go stale (the audit flags their age)","Does several jobs in ~1,900 lines"],
+    concept:["Monte Carlo for a distribution, not a point estimate","Invariant: projected = current + expected, Σ(projected − current) ≥ 0, enforced by the audit","Each prop tags its source (kalshi/model/static) = provenance","Embarrassingly parallel simulation → map-reduce shape"]}},
+  {id:"headline", c:"proc", icon:"🗞️", label:"headline.py", sub:"FL News · retrieve → write → check", xn:0.58,
    chips:["LLM","dedup-guard"],
-   detail:{kind:"Headline generator",files:"headline.py:177 dedup guard (~20h) · :211 write",
-    role:"Retrieves news (Tavily), asks Claude to write a grounded ticker, and writes <code>headline</code> + <code>headline_generated_at</code> into scores.json. A ~20h guard (or --force) stops it re-spending the API budget.",
-    io:[["in","scores.json (for the guard) + Tavily snippets"],["out","scores.json headline fields (2nd writer of that file)"]],
-    fail:["Second writer of scores.json → scoring.py must re-preserve the field when it rewrites","No news ⇒ no headline (prevents hallucinated events)"],
-    concept:["Idempotency/rate-limit via a timestamp guard (cost control)","Two writers on one artifact → field-preservation protocol","RAG grounding + prompt guardrails"]}},
-  {id:"apppy", c:"proc", icon:"🐍", label:"app.py", sub:"LEGACY Flask", xn:0.93,
+   detail:{kind:"Headline generator",files:"headline.py main() · active_picks() · search_news() · generate_headline() · check_headline()",
+    role:"Runs top to bottom: dedup guard (20h) → official data (MLB series, Hot 100, stock moves) → active picks → query plan from calendar.json → Tavily searches with an age filter → one Claude call (FACTS, then HEADLINE) → checks → write.",
+    io:[["in","scores.json (guard) + official feeds + calendar.json + Tavily snippets"],["out","scores.json <code>headline</code> + <code>headline_generated_at</code>"],["checks","stop reason, format, every <code>Pick (Owner)</code> pair real, no possessives — one retry with the problems listed"]],
+    fail:["Every failure keeps the previous headline (no hallucinated events)","Quotes in FACTS are logged but not machine-checked against the snippets","Second writer of scores.json → scoring.py must re-preserve the field"],
+    concept:["Retrieval budget allocation (active first, quiet picks rotate)","Cite-then-write with post-generation verification","Fail toward the last good output — plus why that default needs a staleness alert"]}},
+  {id:"scoring2027", c:"proc", icon:"🆕", label:"scoring_2027.py", sub:"2027 league standings", xn:0.76,
+   chips:["2027"],
+   detail:{kind:"Scoring engine (next season)",files:"scoring_2027.py · data/standings_2027.json",
+    role:"Same rotisserie scoring for the 2027 league, ranking only categories whose 2027 season is underway (NFL, NBA, NHL, college football, college basketball) from ESPN and the NHL API. Raw rows are cached so a failed fetch re-scores from the cache and is flagged stale.",
+    io:[["in","ESPN + NHL API + draft_picks_2027.py + data/bonuses_2027.json"],["out","docs/scores_2027.json"]],
+    fail:["continue-on-error in the daily job — never fails the run"],
+    concept:["A cache as a fallback source, with staleness made explicit"]}},
+  {id:"apppy", c:"proc", icon:"🐍", label:"app.py", sub:"LEGACY Flask", xn:0.95,
    legacy:true,chips:["not-prod"],
    detail:{kind:"Legacy Flask app",files:"app.py + templates/",
-    role:"The original server: admin UI, /api/scores with a 5-min cache, bonus management, Stripe checkout, ADMIN_TOKEN auth. Replaced by the static docs/ site; kept for local admin only.",
-    io:[["routes","/, /api/scores, /admin, /api/bonuses, /api/refresh, /api/stripe-*"],["deploy","Procfile → gunicorn (Heroku-style)"]],
-    concept:["Server-rendered + cached API → replaced by static-precompute","Why static won: zero ops, free hosting, no auth needed at this scale"]}},
+    role:"The original server: admin UI, /api/scores with a 5-min cache, bonus management, Stripe checkout. Replaced by the static docs/ site.",
+    io:[["routes","/, /api/scores, /admin, /api/bonuses, /api/refresh, /api/stripe-*"]],
+    concept:["Server-rendered + cached API → replaced by static precompute","Why static won: zero ops, free hosting, no auth needed at this scale"]}},
 
   /* ---------- OUTPUTS ---------- */
-  {id:"scores", c:"out", icon:"📄", label:"scores.json", sub:"the leaderboard", xn:0.26,
+  {id:"scores", c:"out", icon:"📄", label:"scores.json", sub:"the leaderboard", xn:0.20,
    chips:["materialized","2-writer"],
    detail:{kind:"Committed JSON artifact",files:"docs/scores.json",
-    role:"The precomputed leaderboard the whole front page reads. Written by scoring.py, with the <code>headline</code> field co-owned by headline.py. Carries 7-day score_history and per-category freshness.",
+    role:"The precomputed leaderboard the front page reads. Written by scoring.py, with the <code>headline</code> field co-owned by headline.py. Carries score_history and per-category freshness.",
     io:[["shape","players[] (15 categories each) + last_updated + score_history + data_freshness + headline"],["conflict rule","always take origin/main on merge"]],
-    concept:["Materialized view / precomputed cache served as a static API","Co-owned artifact → explicit write-merge protocol","Embedded time-series (score_history) for the trend chart"]}},
-  {id:"projjson", c:"out", icon:"📄", label:"projections.json", sub:"odds & forecasts", xn:0.56,
+    concept:["Materialized view served as a static API","Co-owned artifact → explicit write-merge protocol"]}},
+  {id:"projjson", c:"out", icon:"📄", label:"projections.json", sub:"odds & forecasts", xn:0.45,
    chips:["materialized"],
-   detail:{kind:"Committed JSON artifact",files:"docs/projections.json",
-    role:"Precomputed win%/top-4%/percentiles per player + <code>prop_odds</code> for every sportsbook bet, each tagged with its source (kalshi/model/static).",
-    io:[["shape","generated_at, fallback_as_of, n_simulations, players[], prop_odds{}"],["conflict rule","always take origin/main"]],
-    concept:["Provenance metadata (source + as-of dates) for trust","Daily git commit = a free time-series (mineable for sparklines)"]}},
+   detail:{kind:"Committed JSON artifacts",files:"docs/projections.json · docs/projection_history.json",
+    role:"Win%/top-4%/percentiles per player + <code>prop_odds</code> for every sportsbook bet, each tagged with its source. projection_history.json keeps one snapshot per day for the Odds Over Time chart.",
+    io:[["shape","generated_at, fallback_as_of, n_simulations, players[], prop_odds{}"],["writers","daily full run + hourly odds-only patch"]],
+    concept:["Provenance metadata (source + as-of dates) for trust","An append-per-day history file as a cheap time series"]}},
+  {id:"scores2027", c:"out", icon:"📄", label:"scores_2027.json", sub:"2027 leaderboard", xn:0.72,
+   chips:["materialized"],
+   detail:{kind:"Committed JSON artifact",files:"docs/scores_2027.json · docs/projections_2027.json",
+    role:"The 2027 league's leaderboard, plus a static pre-season simulation (projections_2027.json, built once from the draft guide) that the 2027 projections page overlays with live standings.",
+    io:[["read by","index.html?season=2027 · projections.html?season=2027"]],
+    concept:["Same static-API shape reused for a second tenant (league year)"]}},
 
   /* ---------- PRESENTATION ---------- */
-  {id:"index", c:"present", icon:"🏆", label:"index.html", sub:"leaderboard", xn:0.08,chips:["read-only"],
+  {id:"index", c:"present", icon:"🏆", label:"index.html", sub:"leaderboard + FL News", xn:0.05,chips:["read-only"],
    detail:{kind:"Static page",files:"docs/index.html",
-    role:"Fetches scores.json and renders the standings, weekly deltas, and the headline ticker. No backend, no realtime — refresh to update.",
-    io:[["reads","./scores.json (fetch on load)"]],
+    role:"Fetches scores.json (or scores_2027.json with <code>?season=2027</code>) and renders the standings, weekly deltas and the FL News ticker. The 2027 view shows a built-in fallback ticker until FL News covers that league.",
+    io:[["reads","./scores.json or ./scores_2027.json (fetch on load)"]],
     concept:["Thin client over a static JSON API","Pull (refresh) vs push (realtime) — fine for once-a-day data"]}},
-  {id:"projpage", c:"present", icon:"📉", label:"projections.html", sub:"forecasts", xn:0.28,chips:["read-only"],
+  {id:"projpage", c:"present", icon:"📉", label:"projections.html", sub:"forecasts", xn:0.24,chips:["read-only"],
    detail:{kind:"Static page",files:"docs/projections.html",
-    role:"Fetches projections.json; renders projected standings, win%/top-4%, and a per-category expected-points breakdown.",
-    io:[["reads","./projections.json"]],
+    role:"Projected standings, win%/top-4% (shown as American odds), a per-category expected-points breakdown and the Odds Over Time chart. <code>?season=2027</code> shows the pre-season 2027 simulation overlaid with live standings.",
+    io:[["reads","./projections.json · ./projection_history.json · 2027 files"]],
     concept:["Same static-fetch pattern; presentation decoupled from compute"]}},
-  {id:"sportsbook", c:"present", icon:"🎟️", label:"sportsbook.html", sub:"betting app", xn:0.50,
+  {id:"sportsbook", c:"present", icon:"🎟️", label:"sportsbook.html", sub:"betting app", xn:0.43,
    chips:["server-auth-balance","realtime"],
-   detail:{kind:"Stateful client app",files:"docs/sportsbook.html (BETS:912 · sbHydrate:1247 · sbSyncState:1195 · sbResetPlayer:1222)",
-    role:"The most complex page. Hardcoded BETS array + projections.json odds; a no-login identity picker; bets live in localStorage and are inserted to Supabase. Balance is <b>server-authoritative</b> (nightly recalc in scoring.py); the browser only reads it via sbHydrate on load. Settlement is entirely server-side via data/sb_settled.json + db.py.",
-    io:[["reads","projections.json (odds) + Supabase sb_* (leaderboard + balance) + localStorage (identity + bets)"],["writes","localStorage → sbSyncState inserts new sb_bets only (no balance write, no settled_outcome)"],["balance","sbHydrate reads sb_players.balance from Supabase on load; server recalc owns the value"],["realtime","subscribes to sb_* → re-renders leaderboard"]],
-    fail:["Concurrent bets from two tabs/devices can overspend (balance check is still local — no server-side RPC pre-check yet)","sbHydrate must succeed on load for the server balance to appear; offline load shows stale localStorage balance"],
-    concept:["Client-authoritative state & eventual consistency","Optimistic UI + fire-and-forget sync","The exact failure modes that motivate a server-side place_bet() RPC + ledger","Pub/sub fan-out for multi-client refresh","Saga pattern: place_bet is a multi-step saga — deduct balance, insert bet, update ledger. If step 2 fails, a compensating transaction (refund) must run. Without a saga coordinator, a crash between steps leaves data inconsistent","Read-your-writes consistency: after placing a bet the UI must see the updated balance. With client-authoritative local state, trivial. With server-authoritative state: use session-sticky reads or a read-after-write guarantee (replica lag is the enemy)","Idempotency key: generate a UUID per bet click. Server upserts on <code>(player, idempotency_key)</code>. Retrying on a network timeout is safe — the bet is placed exactly once regardless of retries","At Robinhood scale: the BETS array becomes a database-backed orderbook; each bet is an order; client balance check → server-side margin/risk check; settlement is an event emitted to a downstream settlement consumer group"]}},
-  {id:"draftpage", c:"present", icon:"🎯", label:"draft.html", sub:"draft room", xn:0.72,
+   detail:{kind:"Stateful client app",files:"docs/sportsbook.html (BETS · sbHydrate · place_bet RPC)",
+    role:"The most complex page. Hardcoded BETS array + projections.json odds; a no-login identity picker. Placing a bet calls the <code>place_bet</code> RPC, which checks the balance and writes the bet and its ledger debit server-side. Wagering locks client-side at each prop's close time; settlement is entirely server-side.",
+    io:[["reads","projections.json (odds) + Supabase sb_* (leaderboard + balance) + localStorage (identity)"],["writes","<code>supabase.rpc('place_bet')</code> only — the old direct-insert path is a no-op"],["realtime","subscribes to sb_* → re-renders leaderboard"]],
+    fail:["No idempotency key on place_bet: a retried click after a timeout could double-place"],
+    concept:["Server-authoritative state via an RPC","Optimistic UI reconciled against the server balance on load","Idempotency key would make retries safe"]}},
+  {id:"draftpage", c:"present", icon:"🎯", label:"draft.html", sub:"draft room", xn:0.62,
    chips:["realtime","presence"],
-   detail:{kind:"Realtime client app",files:"docs/draft.html (session FL-2026)",
+   detail:{kind:"Realtime client app",files:"docs/draft.html",
     role:"Browser-driven snake draft: reads/writes draft_sessions & draft_picks directly via supabase-js, subscribes to realtime changes, broadcasts presence, runs a per-pick timer.",
     io:[["reads/writes","Supabase draft tables (direct, no backend)"],["realtime","row changes + presence channel"]],
-    concept:["Backend-less realtime app (DB-as-backend)","Serialized writer via current_pick_idx avoids most conflicts","Presence = soft real-time collaboration"]}},
-  {id:"staticpages", c:"present", icon:"📚", label:"rules · calendar · trips · buckley", sub:"static content", xn:0.92,
+    concept:["Backend-less realtime app (DB-as-backend)","Serialized writer via current_pick_idx avoids most conflicts"]}},
+  {id:"staticpages", c:"present", icon:"📚", label:"calendar · rules · trips · …", sub:"content pages", xn:0.82,
    chips:["static"],
-   detail:{kind:"Static content pages",files:"docs/rules.html · calendar.html · trips.html · buckley.html",
-    role:"Pure HTML/CSS: scoring rules, the season calendar, the winners'-trip map (Leaflet), and the Buckley easter-egg. No data loading.",
-    io:[["data","none — hand-written markup"]],
+   detail:{kind:"Content pages",files:"docs/calendar.html · rules.html · trips.html · buckley.html · architecture.html",
+    role:"The Calendar page renders from calendar.json (status computed from dates). The rest are hand-written: scoring rules, the winners'-trip map (Leaflet), the Buckley easter-egg, and this system map.",
+    io:[["data","calendar.json for the Calendar page; none for the others"]],
     concept:["Not everything needs to be dynamic — content as code"]}},
 
   /* ---------- CLIENT STATE ---------- */
   {id:"localstorage", c:"client", icon:"💾", label:"localStorage", sub:"per-browser state", xn:0.42,
    chips:["identity","bets-cache"],
    detail:{kind:"Browser storage",files:"sportsbook.html / draft.html",
-    role:"Holds the sportsbook identity + local bet list (<code>fl_sb_player</code>, <code>fl_sb_state</code>) and the draft player name. Balance is <b>not</b> the canonical value here — sbHydrate overwrites it from <code>sb_players.balance</code> on every page load. The local bets list is a UI cache; the authoritative record is Supabase <code>sb_bets</code>.",
-    io:[["sportsbook","{balance (display-only, overwritten on load), bets[]} + current player"],["draft","player name only"]],
-    fail:["Per-device cache: a device that hasn't loaded the page won't have the latest bet list","Tamperable locally, but sbHydrate restores the server balance on reload"],
-    concept:["Local-first state & the consistency cost","Why this is the crux of the betting bugs"]}},
+    role:"Holds the sportsbook identity and a local bet list (a UI cache), and the draft player name. The balance shown is overwritten from <code>sb_players.balance</code> on every load; the authoritative record is the ledger.",
+    io:[["sportsbook","current player + cached bets[]"],["draft","player name only"]],
+    fail:["Per-device cache: another device won't show a bet until it reloads"],
+    concept:["Local-first cache vs server truth"]}},
   {id:"realtime", c:"client", icon:"📡", label:"Supabase Realtime", sub:"pub/sub", xn:0.62,
    chips:["pub/sub"],
    detail:{kind:"Realtime channel",files:"sportsbook.html · draft.html subscriptions",
     role:"Postgres-change subscriptions push updates to every open browser, so leaderboards and the draft board refresh without polling. Presence powers online indicators.",
     io:[["sportsbook","sb_players/sb_bets changes → re-render leaderboard"],["draft","draft_* changes + presence"]],
-    concept:["Pub/sub over the database (CDC-style)","Push updates replace polling","Eventual consistency across clients"]}},
+    concept:["Pub/sub over the database (CDC-style)","Push updates replace polling"]}},
 
-  /* ---------- AT SCALE (conceptual) ---------- */
+  /* ---------- AT SCALE ---------- */
   {id:"msg_queue", c:"scale", icon:"📨", label:"Message Queue", sub:"Kafka / SQS (conceptual)", xn:0.10,
-   chips:["kafka","pub/sub","conceptual"],
+   chips:["kafka","conceptual"],
    detail:{kind:"Conceptual: pattern missing from this system",files:"(not in this codebase — what it needs at scale)",
-    role:"A queue between ingest and processing decouples producers from consumers. At 13 users: unnecessary overhead. At Robinhood scale (millions of market events/sec): mandatory. Scrapers publish a 'standings-updated' event per category; scoring, risk, and settlement each subscribe as independent consumer groups.",
-    io:[["producer","scrape_*() publishes event per category on success"],["consumer groups","scoring, risk-engine, audit-log — each reads at its own pace, no coupling"],["DLQ","failed events route to a dead-letter topic for manual replay, not silently dropped"],["retention","Kafka retains events for days — replay is built-in; reprocess after a bug by seeking to any offset"]],
-    fail:["Without a queue: a slow scorer blocks the scraper (tight coupling)","Without a DLQ: failures are silent — this system's current behavior"],
-    concept:["Producer-consumer decoupling: the producer doesn't wait for the consumer to finish — it publishes and moves on","At-least-once vs exactly-once delivery: Kafka guarantees at-least-once; the consumer needs an idempotency key to handle duplicate delivery safely","Consumer groups: N independent consumers can read the same Kafka topic at their own pace and offset, without stepping on each other — zero coordination needed","Backpressure: a slow consumer falls behind in its offset instead of crashing the producer. The queue provides natural flow control","Log compaction: Kafka can compact by key (keep only the latest standings per category) — useful for a changelog-style topic where only the latest value matters","Log retention vs traditional queue: a traditional queue deletes messages on ack; Kafka retains them. This enables replay, time-travel debugging, and late-joining consumers"]}},
-
-  {id:"grpc_rpc", c:"scale", icon:"🔗", label:"Server-side RPC", sub:"gRPC / atomic balance check", xn:0.42,
-   chips:["gRPC","ACID","conceptual"],
-   detail:{kind:"Conceptual: replaces client-authoritative balance",files:"(future: place_bet Supabase RPC or a dedicated balance service)",
-    role:"Replaces the current client-side balance check with a server-side atomic DB transaction. <code>place_bet(player, bet_id, wager, idempotency_key)</code>: read balance → validate → deduct → insert bet — all in one Postgres transaction. If the network drops, the client retries with the same idempotency key; the server returns the cached result and never double-charges.",
-    io:[["call shape","unary RPC: client sends one request, server returns result or structured error"],["atomicity","balance read + validation + deduct + bet insert = one DB transaction; no interleaving"],["idempotency","server stores (player, idempotency_key); retries return the cached result"],["error types","INSUFFICIENT_FUNDS · BET_ALREADY_SETTLED · INVALID_BET_ID — typed errors, not HTTP 500"]],
-    fail:["Without this: client checks local balance → places bet → client deducts balance locally. Two tabs or two devices race → double-spend","Without idempotency: network timeout → client retries → two bets placed for the price of one"],
-    concept:["gRPC vs REST: gRPC uses protobuf (binary, smaller payloads), HTTP/2 (multiplexed streams, header compression), and enforces a typed schema via .proto. REST is human-readable and easier to debug. Robinhood's internal services use gRPC; mobile API uses REST","ACID atomicity: Atomic (all or nothing), Consistent (constraints hold after), Isolated (concurrent txns don't see each other's partial state), Durable (committed writes survive crashes). A Postgres transaction gives all four","Idempotency key pattern: client generates a UUID per attempt. Server: <code>INSERT INTO requests(key, result) ON CONFLICT DO NOTHING; RETURNING result</code>. Retry is safe — result is returned from cache","Unary vs streaming RPC: place_bet is unary (one req → one resp). Live odds feed is server-streaming (one req → many resp over time). A price ticker is bidirectional-streaming","Saga vs 2PC: 2PC (two-phase commit) locks all participants during prepare phase — high latency, blocks on failure. Sagas use compensating transactions — each step is independent, and if step N fails, steps 1..N-1 run their compensating actions (refund the balance)"]}},
-
-  {id:"event_sourcing", c:"scale", icon:"📜", label:"Event Sourcing", sub:"append-only ledger", xn:0.76,
-   chips:["event-log","CQRS","conceptual"],
-   detail:{kind:"Conceptual: replaces mutable balance column",files:"(future: sb_ledger table)",
-    role:"Instead of storing a mutable <code>balance</code> column (which can be overwritten — the Jens incident), store every transaction as an immutable event. Balance = replay of all events for a player. The sb_bets table is almost there — it's nearly an event log — but the separate mutable balance on sb_players is the weak link.",
-    io:[["write","<code>INSERT INTO ledger(player, delta, reason, bet_id, ts)</code> — never UPDATE, never DELETE"],["read balance","<code>SELECT SUM(delta) FROM ledger WHERE player = 'Jens'</code>"],["projection","background job materializes balance into sb_players for fast reads (CQRS read model)"],["audit","every balance change has a reason, a bet_id, and a timestamp — the Jens wipe is impossible to recreate silently"]],
-    fail:["Naive event sourcing: balance query scans the whole ledger — O(n) per read. Fix: periodic snapshots (<code>snapshot_at</code> row), then sum only events after the snapshot","Long chains need compaction — same concept as Kafka log compaction"],
-    concept:["Append-only vs mutable state: the Jens bug was a mutable balance being overwritten. An event log can't be overwritten — only new events can be appended. The bug becomes an incorrect event (visible, auditable, reversible)","CQRS (Command Query Responsibility Segregation): commands (place_bet) write events to the ledger; queries (leaderboard) read a materialized view. Write and read models scale independently — reads can hit a Redis cache; writes go to the append-only log","Temporal queries: what was Jens's balance at any past point in time? <code>WHERE ts <= '2026-06-10'</code> — free time-travel debugging. Impossible with a mutable balance column","Compensating events: if a settlement is wrong, don't DELETE or UPDATE — append a correcting event with reason='admin-correction'. The audit trail survives intact; the correction is visible","Snapshot pattern: every N events, write a snapshot row with the materialized balance. Future balance queries: take the latest snapshot + sum only events after it. Reduces O(n) to O(1) for reads","Event sourcing as the foundation of financial systems: every bank ledger is an event log. Withdrawals and deposits are events; your account balance is a derived view. Robinhood's internal accounting works the same way"]}},
+    role:"A queue between ingest and processing decouples producers from consumers. At 13 users: unnecessary. At millions of events per second: mandatory. Scrapers would publish a 'standings-updated' event per category; scoring, risk and settlement subscribe as independent consumer groups.",
+    io:[["producer","scrape_*() publishes an event per category on success"],["DLQ","failed events route to a dead-letter topic for replay"]],
+    fail:["Without a queue: a slow scorer blocks the scraper","Without a DLQ: failures are silent — this system's current behavior"],
+    concept:["Producer-consumer decoupling","At-least-once delivery + idempotent consumers","Consumer groups and backpressure","Log retention enables replay"]}},
+  {id:"grpc_rpc", c:"scale", icon:"🔗", label:"Server-side RPC", sub:"built: place_bet()", xn:0.42,
+   chips:["ACID","built"],
+   detail:{kind:"Pattern — now built at small scale",files:"docs/sb-ledger-phase3.sql place_bet()",
+    role:"Built in 2026 as a Supabase RPC: <code>place_bet</code> locks the player row, derives the balance from the ledger, validates, inserts the bet and its ledger debit — one Postgres transaction. What is still missing for real scale: an idempotency key, typed errors, and a dedicated service.",
+    io:[["atomicity","lock + balance check + bet insert + ledger debit in one transaction"],["missing","idempotency key — a retried request could place twice"]],
+    concept:["ACID atomicity in one transaction","Idempotency key pattern","gRPC vs REST for internal services","Saga vs 2PC when the steps span services"]}},
+  {id:"event_sourcing", c:"scale", icon:"📜", label:"Event Sourcing", sub:"built: sb_ledger", xn:0.76,
+   chips:["event-log","CQRS","built"],
+   detail:{kind:"Pattern — now built at small scale",files:"docs/sb-ledger-schema.sql · db.py recalculate_sb_balance()",
+    role:"Built in 2026: every balance change is an immutable <code>sb_ledger</code> row; triggers reject UPDATE and DELETE; balance = 1000 + SUM(delta), cached into sb_players. The old mutable balance (behind the Jens wipe) is now just a projection.",
+    io:[["write","INSERT only — placements, settlements, adjustments"],["read","SUM(delta) per player, cached"],["at scale","snapshots so a read sums only events after the last snapshot"]],
+    concept:["Append-only vs mutable state","CQRS: write model vs read model","Temporal queries for free","Compensating events instead of edits"]}},
 ];
 
 const EDGES = [
-  // external -> scrapers
+  // external -> ingestion
   ["espn","scrapers","standings/polls","JSON","daily"],
   ["nhlapi","scrapers","NHL standings","JSON","daily"],
   ["mlbapi","scrapers","MLB standings","JSON","daily"],
-  ["owgr","scrapers","golf ranks","JSON/HTML","daily"],
+  ["owgr","scrapers","golf ranks","GraphQL","daily"],
   ["yahoo","scrapers","stock YTD","JSON","daily (per ticker)"],
-  ["imf","scrapers","GDP growth","JSON","daily (fallback)"],
-  ["wikipedia","scrapers","chart weeks","HTML","daily"],
+  ["imf","scrapers","GDP growth","JSON","daily (unused by scoring)"],
+  ["billboard","scrapers","Hot 100 top 10s","HTML","daily"],
+  ["omdb","scrapers","box office + RT","HTML/JSON","daily"],
   // external -> processing
-  ["kalshi","projections","market prices","signed JSON","daily"],
+  ["kalshi","projections","market prices","signed JSON","daily + hourly"],
+  ["nascarfeed","projections","Chase points","JSON","daily"],
+  ["yahoo","projections","6-month closes","JSON","daily"],
+  ["espn","scoring2027","2027 standings/polls","JSON","daily"],
+  ["nhlapi","scoring2027","2027 NHL standings","JSON","daily"],
+  ["mlbapi","headline","series state","JSON","daily"],
+  ["billboard","headline","Hot 100 moves","HTML","daily"],
+  ["yahoo","headline","pick price moves","JSON","daily"],
   ["tavily","headline","news snippets","JSON","daily / manual"],
-  ["anthropic","headline","headline text","LLM","daily / manual"],
-  // ingestion -> storage
+  ["anthropic","headline","FACTS + HEADLINE","LLM","daily / manual"],
+  // ingestion -> storage / processing
   ["scrapers","dbpy","save_standing()","upsert","daily"],
   ["dbpy","standings","write/read row","JSONB","daily"],
   ["dbpy","bonusestbl","read/write","rows","on demand"],
-  // overrides + canonical into processing
   ["manualjson","scoring","file overrides","JSON read","at compute"],
+  ["calendar","headline","search plan + season gates","JSON read","daily"],
+  ["calendar","projections","finished events (EVENT_END)","JSON read","daily"],
   ["draftpicks","scoring","picks/gender","import","at compute"],
   ["draftpicks","projections","picks","import","at compute"],
   ["draftpicks","headline","draft summary","import","at compute"],
+  ["draftpicks","scoring2027","2027 rosters","import","at compute"],
   ["staticdicts","scoring","frozen fallback","in-module","at compute"],
   // storage <-> processing
   ["standings","scoring","get_all_standings()","via db.py","daily"],
   ["bonusestbl","scoring","get_all_bonuses()","via db.py","daily"],
   ["scoring","scores","write leaderboard","JSON","daily"],
   ["scores","projections","read totals","JSON","daily"],
-  ["projections","projjson","write odds/forecast","JSON","daily"],
-  ["projections","dbpy","upsert win%/top4%","rows","daily (optional)"],
+  ["projections","projjson","write odds/forecast","JSON","daily + hourly"],
+  ["projections","dbpy","settle_sb_bet() → ledger","rows","on resolve"],
   ["scores","headline","dedup-guard read","JSON","daily/manual"],
   ["headline","scores","write headline field","JSON (in-place)","daily/manual"],
+  ["scoring2027","scores2027","write 2027 leaderboard","JSON","daily"],
   // outputs -> presentation
   ["scores","index","fetch scores.json","HTTP GET","page load"],
+  ["scores2027","index","?season=2027","HTTP GET","page load"],
   ["projjson","projpage","fetch projections.json","HTTP GET","page load"],
   ["projjson","sportsbook","prop odds","HTTP GET","page load"],
+  ["calendar","staticpages","Calendar page renders it","HTTP GET","page load"],
   ["ghpages","index","serve","static","on push"],
   ["ghpages","projpage","serve","static","on push"],
   ["ghpages","sportsbook","serve","static","on push"],
   ["ghpages","draftpage","serve","static","on push"],
   ["ghpages","staticpages","serve","static","on push"],
   // presentation <-> client state
-  ["sportsbook","localstorage","read/write state","JSON","on bet"],
-  ["sportsbook","sbtables","supabase-js insert (bets only)","rows","on bet"],
+  ["sportsbook","localstorage","identity + bet cache","JSON","on bet"],
+  ["sportsbook","sbtables","place_bet() RPC","rows","on bet"],
   ["sbtables","realtime","row changes","CDC","live"],
   ["realtime","sportsbook","push update","event","live"],
   ["draftpage","drafttables","supabase-js R/W","rows","on pick"],
   ["drafttables","realtime","row changes","CDC","live"],
   ["realtime","draftpage","push update","event","live"],
   ["draftpage","localstorage","player name","string","login"],
-  // settlement path (server) into sb tables
-  ["manualjson","dbpy","sb_settled.json → settle_sb_bet()","read+write","on settle"],
-  ["dbpy","sbtables","settle + recalc balance","rows","on settle"],
+  // settlement path (server)
+  ["manualjson","dbpy","sb_settled.json → settle_sb_bet()","read+write","hourly"],
+  ["dbpy","sbtables","ledger events + recalc balance","rows","on settle"],
   // orchestration (dashed, kind=invoke)
-  ["daily","scrapers","invokes","step","08:00 UTC",true],
-  ["daily","scoring","invokes","step","08:00 UTC",true],
-  ["daily","projections","invokes","step","08:00 UTC",true],
-  ["daily","headline","invokes","step","08:00 UTC",true],
-  ["daily","ghpages","commit→deploy","push","08:00 UTC",true],
+  ["daily","scrapers","invokes","step","6:48 AM ET",true],
+  ["daily","scoring","invokes","step","6:48 AM ET",true],
+  ["daily","projections","invokes","step","6:48 AM ET",true],
+  ["daily","scoring2027","invokes","step","6:48 AM ET",true],
+  ["daily","headline","invokes","step","6:48 AM ET",true],
+  ["daily","ghpages","commit→deploy","push","6:48 AM ET",true],
+  ["oddsyml","projections","invokes --odds-only","step","hourly",true],
+  ["audityml","calendar","audit.py checks","read","1st & 15th",true],
+  ["audityml","projjson","audit.py checks","read","1st & 15th",true],
   ["headlineyml","headline","invokes --force","manual","manual",true],
-  ["skills","manualjson","fl-bonus edits","edit","on event",true],
-  ["skills","sportsbook","fl-bet/fl-settle edit BETS","edit","on event",true],
+  ["skills","manualjson","fl-bonus / fl-settle edits","edit","on event",true],
+  ["skills","sportsbook","fl-bet edits BETS","edit","on event",true],
   ["skills","ghpages","fl-merge ships","merge","on ship",true],
   // legacy
   ["apppy","dbpy","admin R/W","REST","legacy",false,true],
   ["apppy","bbtables","accounts/bets","REST","legacy",false,true],
-  // at-scale conceptual (dashed)
+  // at-scale patterns (dashed)
   ["scrapers","msg_queue","publish event","Kafka msg","at scale",true],
   ["msg_queue","scoring","consume event","Kafka msg","at scale",true],
-  ["sportsbook","grpc_rpc","place_bet() call","gRPC","at scale",true],
-  ["sbtables","event_sourcing","replace mutable balance","ledger append","at scale",true],
-  ["grpc_rpc","event_sourcing","writes delta events","append","at scale",true],
+  ["sportsbook","grpc_rpc","place_bet() call","RPC","built",true],
+  ["grpc_rpc","event_sourcing","writes ledger events","append","built",true],
+  ["sbtables","event_sourcing","ledger is the truth","append","built",true],
 ];
 
 const FLOWS = {
   daily:{name:"Daily pipeline",
     steps:["daily","scrapers","dbpy","standings","scoring","scores","projections","projjson","ghpages","index"],
-    blurb:"08:00 UTC cron → scrape → Supabase → score → projections → commit JSON → Pages → browser."},
+    blurb:"6:48 AM ET dispatch → scrape → Supabase → score → projections → commit JSON → Pages → browser."},
   bet:{name:"Place a bet",
-    steps:["sportsbook","localstorage","sbtables","realtime"],
-    blurb:"Bet placed in browser → localStorage (local cache) → insert sb_bets row (no balance write) → realtime fan-out to leaderboards. Balance updated by nightly scoring.py recalc (server-authoritative)."},
+    steps:["sportsbook","sbtables","realtime"],
+    blurb:"Bet placed in browser → place_bet RPC locks the row, checks the ledger balance, writes the bet and its debit → realtime fan-out to leaderboards."},
   headline:{name:"Headline generation",
-    steps:["daily","tavily","headline","anthropic","scores","index"],
-    blurb:"Daily job → Tavily news → Claude writes a grounded ticker → headline field in scores.json → front page."},
+    steps:["daily","calendar","headline","tavily","anthropic","scores","index"],
+    blurb:"Daily job → calendar gates seasons, official feeds pick active picks → Tavily searches (active first, quiet rotate) → Claude writes cited facts, then the headline → checks → scores.json → front page."},
   settle:{name:"Settle an event",
-    steps:["skills","manualjson","sportsbook","projections","ghpages","dbpy","sbtables"],
-    blurb:"An event resolves → fl-settle edits bonuses.json + BETS + prop defs → merge/deploy → next daily run settles sb_bets in Supabase."},
-  scaleup:{name:"Scale-up bottlenecks",
+    steps:["skills","manualjson","oddsyml","projections","dbpy","sbtables"],
+    blurb:"An event resolves → fl-settle appends to sb_settled.json (or Kalshi resolves it) → the hourly odds job settles, pays through sb_ledger and pins the prop."},
+  scaleup:{name:"Scale-up path",
     steps:["scrapers","msg_queue","scoring","sbtables","grpc_rpc","event_sourcing"],
-    blurb:"Trace the three scale gaps: synchronous ingest → a queue decouples; client balance check → server RPC enforces atomicity; mutable balance → event sourcing makes it tamper-proof."},
+    blurb:"Three scale gaps: synchronous ingest → a queue would decouple it (still conceptual); client balance check → server RPC (built as place_bet); mutable balance → event sourcing (built as sb_ledger)."},
 };
 
 /* ============================================================
@@ -679,12 +780,37 @@ NODES.forEach(n=>{
   nodeEls[n.id]=d;
 });
 
+// mobile list view: one card per node, grouped by layer
+const listEls={};
+const listview=document.getElementById('listview');
+LAYERS.forEach(l=>{
+  const sec=document.createElement('section');
+  sec.className='lsec';
+  sec.innerHTML=`<h3>${l.label}</h3><div class="lsub">${l.sub}</div>`;
+  const grid=document.createElement('div'); grid.className='lgrid';
+  NODES.filter(n=>n.c===l.id).forEach(n=>{
+    const d=document.createElement('div');
+    d.className='node lcard'+(n.legacy?' legacy':'');
+    d.dataset.id=n.id; d.dataset.c=n.c;
+    const chips=(n.chips||[]).slice(0,3).map(c=>`<span class="nchip">${c}</span>`).join('');
+    d.innerHTML=`<div class="ntop"><span class="nicon">${n.icon}</span><span class="nlabel">${n.label}</span></div>
+      <div class="nsub">${n.sub}</div><div class="nchips">${chips}</div>`;
+    d.addEventListener('click',ev=>{ev.stopPropagation();selectNode(n.id);});
+    grid.appendChild(d); listEls[n.id]=d;
+  });
+  sec.appendChild(grid); listview.appendChild(sec);
+});
+listview.addEventListener('click',()=>{drawer.classList.remove('open');if(!flowMode)clearHi();});
+const isMobile=()=>window.matchMedia('(max-width:720px)').matches;
+const allNodeEls=()=>[...Object.values(nodeEls),...Object.values(listEls)];
+const elsFor=id=>[nodeEls[id],listEls[id]].filter(Boolean);
+
 /* ============================================================
    INTERACTION
    ============================================================ */
 const drawer=document.getElementById('drawer');
 function clearHi(){
-  Object.values(nodeEls).forEach(el=>el.classList.remove('dim','adj','sel','flowhi','flowfocus'));
+  allNodeEls().forEach(el=>el.classList.remove('dim','adj','sel','flowhi','flowfocus'));
   edgeEls.forEach(p=>{p.classList.remove('hl');p.setAttribute('marker-end','url(#arrow)');
     p.setAttribute('stroke', p.dataset.invoke==='1'?'#7f1d1d':'#2b3140');p.style.opacity='';});
 }
@@ -698,12 +824,14 @@ function selectNode(id){
       adj.add(p.dataset.from); adj.add(p.dataset.to);
     }
   });
-  Object.values(nodeEls).forEach(el=>{
+  allNodeEls().forEach(el=>{
     if(el.dataset.id===id) el.classList.add('sel');
     else if(adj.has(el.dataset.id)) el.classList.add('adj');
     else el.classList.add('dim');
   });
   openNode(id);
+  const target=isMobile()?listEls[id]:nodeEls[id];
+  if(target) target.scrollIntoView({behavior:'smooth',block:isMobile()?'start':'center',inline:'center'});
 }
 function openNode(id){
   const n=NODES.find(x=>x.id===id); const dt=n.detail;
@@ -717,6 +845,13 @@ function openNode(id){
     dt.fail.map(f=>`<li>${f}</li>`).join('')+`</ul></div>`;}
   if(dt.concept&&dt.concept.length){h+=`<div class="dsec concept"><h4>Systems-design talking points</h4><ul class="dlist">`+
     dt.concept.map(c=>`<li>${c}</li>`).join('')+`</ul></div>`;}
+  const ins=EDGES.map((e,i)=>[e,i]).filter(([e])=>e[1]===id), outs=EDGES.map((e,i)=>[e,i]).filter(([e])=>e[0]===id);
+  if(ins.length||outs.length){
+    const btn=(dir,other,label)=>{const o=NODES.find(x=>x.id===other);
+      return `<button class="connbtn" data-goto="${other}"><span class="dir">${dir}</span><span>${o.icon} ${o.label}<br><span class="what">${label}</span></span></button>`;};
+    h+=`<div class="dsec io"><h4>Connections · tap to follow</h4><div class="conn">`+
+      ins.map(([e])=>btn('from',e[0],e[2])).join('')+outs.map(([e])=>btn('to',e[1],e[2])).join('')+`</div></div>`;
+  }
   document.getElementById('dbody').innerHTML=h;
   drawer.classList.add('open');
 }
@@ -724,8 +859,8 @@ function openEdge(i){
   const [from,to,label,fmt,trig]=EDGES[i];
   clearHi();
   const p=edgeEls[i]; p.classList.add('hl');p.setAttribute('stroke','#22d3ee');p.setAttribute('marker-end','url(#arrowhi)');
-  nodeEls[from].classList.add('adj'); nodeEls[to].classList.add('sel');
-  Object.values(nodeEls).forEach(el=>{if(el.dataset.id!==from&&el.dataset.id!==to)el.classList.add('dim');});
+  elsFor(from).forEach(el=>el.classList.add('adj')); elsFor(to).forEach(el=>el.classList.add('sel'));
+  allNodeEls().forEach(el=>{if(el.dataset.id!==from&&el.dataset.id!==to)el.classList.add('dim');});
   const fn=NODES.find(x=>x.id===from), tn=NODES.find(x=>x.id===to);
   document.getElementById('dkind').textContent='Data flow';
   document.getElementById('dtitle').textContent=label;
@@ -740,10 +875,18 @@ function openEdge(i){
     </div>
     <div class="dsec concept"><h4>Why it matters</h4><ul class="dlist">
       <li>Trace this edge in <b>Follow the data</b> to see where it sits in an end-to-end flow.</li>
-    </ul></div>`;
+    </ul></div>
+    <div class="dsec io"><h4>Endpoints · tap to follow</h4><div class="conn">
+      <button class="connbtn" data-goto="${from}"><span class="dir">from</span><span>${fn.icon} ${fn.label}</span></button>
+      <button class="connbtn" data-goto="${to}"><span class="dir">to</span><span>${tn.icon} ${tn.label}</span></button>
+    </div></div>`;
   drawer.classList.add('open');
 }
 document.getElementById('dclose').addEventListener('click',()=>drawer.classList.remove('open'));
+document.getElementById('dbody').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-goto]'); if(!b) return;
+  ev.stopPropagation(); selectNode(b.dataset.goto);
+});
 document.getElementById('scroller').addEventListener('click',()=>{drawer.classList.remove('open');if(!flowMode)clearHi();});
 
 /* ── Flow mode ── */
@@ -752,6 +895,7 @@ function startFlow(id){
   flowMode=id; flowStep=0;
   document.querySelectorAll('.flowchip').forEach(c=>c.classList.toggle('active',c.dataset.flow===id));
   document.getElementById('stepper').classList.add('show');
+  document.body.classList.add('flowing');
   renderFlow();
 }
 function renderFlow(){
@@ -765,22 +909,23 @@ function renderFlow(){
     if(wanted.has(key)){p.classList.add('hl');p.setAttribute('stroke','#22d3ee');p.setAttribute('marker-end','url(#arrowhi)');}
     else p.style.opacity='.12';
   });
-  Object.values(nodeEls).forEach(el=>{
+  allNodeEls().forEach(el=>{
     if(set.has(el.dataset.id)) el.classList.add('flowhi'); else el.classList.add('dim');
   });
-  f.steps.forEach((sid,i)=>{ if(i===flowStep) nodeEls[sid].classList.add('flowfocus'); });
+  elsFor(f.steps[flowStep]).forEach(el=>el.classList.add('flowfocus'));
   document.getElementById('stepinfo').textContent=(flowStep+1)+' / '+f.steps.length;
   // focus node detail + scroll into view
   const cur=f.steps[flowStep];
   openNode(cur);
-  const el=nodeEls[cur];
-  el.scrollIntoView({behavior:'smooth',block:'center',inline:'center'});
+  const el=isMobile()?listEls[cur]:nodeEls[cur];
+  el.scrollIntoView({behavior:'smooth',block:isMobile()?'start':'center',inline:'center'});
 }
 function exitFlowMode(silent){
   if(!flowMode) return;
   flowMode=null;
   document.querySelectorAll('.flowchip').forEach(c=>c.classList.remove('active'));
   document.getElementById('stepper').classList.remove('show');
+  document.body.classList.remove('flowing');
   if(!silent){clearHi();drawer.classList.remove('open');}
 }
 document.querySelectorAll('.flowchip').forEach(c=>{
@@ -800,6 +945,7 @@ document.getElementById('zoomin').addEventListener('click',()=>setZoom(zoom+0.15
 document.getElementById('zoomout').addEventListener('click',()=>setZoom(zoom-0.15));
 // fit-to-width on load (mobile)
 function fit(){
+  if(isMobile()) return;
   const sw=document.getElementById('scroller').clientWidth;
   if(sw < CANVAS_W) setZoom(Math.max(0.4, sw/CANVAS_W));
 }
