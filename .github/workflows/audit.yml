@@ -40,4 +40,4 @@ jobs:
         run: |
           gh label create audit --color FBCA04 --description "Biweekly audit" 2>/dev/null || true
           SUMMARY=$(sed -n 3p audit-report.md | tr -d '*')
-          gh issue create --title "Audit $(date +%F) — ${SUMMARY}" --label audit --body-file audit-report.md
+          gh issue create --title "Audit $(date +%F) — ${SUMMARY}" --label audit --assignee akorch16 --body-file audit-report.md
