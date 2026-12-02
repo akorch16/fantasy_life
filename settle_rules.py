@@ -23,8 +23,9 @@ def _parse_iso_z(ts):
 def score_cmp(rule, scores_doc=None):
     """("score_cmp", metric, owner_a, owner_b, window_start, window_end)
 
-    Compares two owners on the leaderboard. metric is "total" (FL total points)
-    or a category key such as "mls" (that category's raw_value). Decides only if
+    Compares two owners on the leaderboard. metric is "total" (FL total points),
+    a category key such as "mls" (that category's raw_value), or "<category>:bonus"
+    such as "mls:bonus" (that category's bonus_pts, e.g. how far a playoff team went). Decides only if
     docs/scores.json was generated inside [window_start, window_end), so the
     snapshot is the run the bet names rather than whatever "latest" is. For a
     category metric the category's data must also be non-stale. A > B -> yes,
@@ -46,7 +47,12 @@ def score_cmp(rule, scores_doc=None):
     if not (_parse_iso_z(start) <= generated < _parse_iso_z(end)):
         return None
 
-    if metric != "total" and doc.get("data_freshness", {}).get(metric, {}).get("stale", True):
+    cat, _, field = metric.partition(":")
+    field = "bonus_pts" if field == "bonus" else "raw_value"
+    # a bonus comes from data/bonuses.json, not a scraped feed, so freshness doesn't apply
+    # categories without a freshness entry (actor/actress) aren't tracked there, so they don't block
+    fresh = doc.get("data_freshness", {})
+    if metric != "total" and field == "raw_value" and cat in fresh and fresh[cat].get("stale", True):
         print(f"  ⏸ score_cmp {owner_a} v {owner_b}: {metric} data is stale — not auto-settling")
         return None
 
@@ -55,7 +61,7 @@ def score_cmp(rule, scores_doc=None):
             if p.get("name") == owner:
                 if metric == "total":
                     return p.get("total")
-                return (p.get("categories", {}).get(metric) or {}).get("raw_value")
+                return (p.get("categories", {}).get(cat) or {}).get(field)
         return None
 
     a, b = value(owner_a), value(owner_b)

@@ -674,6 +674,14 @@ def _mlb_champ_pct(owner):
     return fn
 
 
+def _mls_champ_pct(owner):
+    """Kalshi MLS Cup win probability (1-99) for an owner's team; ~0 (eliminated) clamps to 1."""
+    def fn(o):
+        p = o.get("mls_champ", {}).get(owner)
+        return None if p is None else min(99, max(1, round(p * 100)))
+    return fn
+
+
 def _mlb_nlcs_wu_v_buckley(o):
     """P(Dodgers beat Brewers) ≈ Wu's share of the two teams' World Series odds,
     clamped to 1-99 so a decided series can't revert to the static price."""
@@ -830,6 +838,14 @@ _PROP_SCHEDULE = {
     "mls-oct31-korch-v-molmen":  ("2026-10-31T18:00:00Z", "2026-11-02T12:00:00Z"),  # first kickoff of their last matches
     "nascar-talladega-theo-v-wu": ("2026-10-18T19:00:00Z", "2026-10-26T12:00:00Z"),  # Phoenix green flag
     "pts-oct31-buckley-v-jamzee": ("2026-10-20T00:00:00Z", "2026-11-02T12:00:00Z"),  # closes with the NLCS
+    # Season-end (Dec 31) props. MLS ones close at kickoff (Dec 5 conference semis / Dec 18 MLS Cup final);
+    # stock and box-office ones close Dec 31 and settle off the Jan 1 leaderboard.
+    "mls-korch-v-fryar-further":  ("2026-12-05T17:00:00Z", "2027-01-02T12:00:00Z"),
+    "mls-feder-vancouver-cup":    ("2026-12-18T20:00:00Z", "2026-12-20T12:00:00Z"),
+    "stock-korch-v-fryar-dec31":  ("2026-12-31T00:00:00Z", "2027-01-02T12:00:00Z"),
+    "stock-wu-v-jens-dec31":      ("2026-12-31T00:00:00Z", "2027-01-02T12:00:00Z"),
+    "actor-fryar-v-jamzee-dec31": ("2026-12-31T00:00:00Z", "2027-01-02T12:00:00Z"),
+    "actor-theo-v-shep-dec31":    ("2026-12-31T00:00:00Z", "2027-01-02T12:00:00Z"),
     # Genuinely season-long
     "todd-wins-fl-2026":     ("2026-12-31T00:00:00Z", "2027-01-01T00:00:00Z"),
 }
@@ -869,6 +885,18 @@ _AUTO_SETTLE_RULES = {
                                    "2026-11-01T00:00:00Z", "2026-11-02T00:00:00Z"),
     "pts-oct31-buckley-v-jamzee": ("score_cmp", "total", "Buckley", "Jamzee",
                                    "2026-11-01T00:00:00Z", "2026-11-02T00:00:00Z"),
+    # Season-end props settle off the Jan 1 (UTC) leaderboard, which carries Dec 31's final numbers.
+    "mls-korch-v-fryar-further":  ("score_cmp", "mls:bonus", "Korch", "Fryar",
+                                   "2027-01-01T00:00:00Z", "2027-01-02T00:00:00Z"),
+    "mls-feder-vancouver-cup":    ("wins", "mls", "Vancouver"),
+    "stock-korch-v-fryar-dec31":  ("score_cmp", "stock", "Korch", "Fryar",
+                                   "2027-01-01T00:00:00Z", "2027-01-02T00:00:00Z"),
+    "stock-wu-v-jens-dec31":      ("score_cmp", "stock", "Wu", "Jens",
+                                   "2027-01-01T00:00:00Z", "2027-01-02T00:00:00Z"),
+    "actor-fryar-v-jamzee-dec31": ("score_cmp", "actor", "Fryar", "Jamzee",
+                                   "2027-01-01T00:00:00Z", "2027-01-02T00:00:00Z"),
+    "actor-theo-v-shep-dec31":    ("score_cmp", "actor", "Theo", "Shep",
+                                   "2027-01-01T00:00:00Z", "2027-01-02T00:00:00Z"),
 }
 
 _PROP_DEFS = [
@@ -924,6 +952,14 @@ _PROP_DEFS = [
     ("pts-jamzee-v-fryar",  44, _pts_h2h("Jamzee",  "Fryar"),   "pts-model"),
     ("pts-mitchell-v-todd", 65, _pts_h2h("Mitchell", "Todd"),    "pts-model"),
     ("pts-buckley-v-theo",  80, _pts_h2h("Buckley",  "Theo"),    "pts-model"),
+
+    # ── Season end (Dec 31). Static odds priced 2026-12-02 from the projection inputs ─
+    ("mls-korch-v-fryar-further",  45, None, None),  # Cincy v Charlotte / Columbus v NE-PHI; equal bonus = push
+    ("mls-feder-vancouver-cup",    17, _mls_champ_pct("Feder"), "MLS-Cup"),
+    ("stock-korch-v-fryar-dec31",  19, None, None),  # SMCI -17.2% v AVGO -1.7% (Dec 2), ~20 trading days
+    ("stock-wu-v-jens-dec31",      45, None, None),  # LULU -50.7% v SOFI -49.6% (Dec 2)
+    ("actor-fryar-v-jamzee-dec31", 85, None, None),  # Avengers: Doomsday v Dune: Part Three (Dec 18)
+    ("actor-theo-v-shep-dec31",    18, None, None),  # Jumanji: Open World (Dec 25) v J.A. White's 114
 ]
 
 
