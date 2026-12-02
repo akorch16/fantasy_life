@@ -954,8 +954,8 @@ _PROP_DEFS = [
     ("pts-buckley-v-theo",  80, _pts_h2h("Buckley",  "Theo"),    "pts-model"),
 
     # ── Season end (Dec 31). Static odds priced 2026-12-02 from the projection inputs ─
-    ("mls-korch-v-fryar-further",  45, None, None),  # Cincy v Charlotte / Columbus v NE-PHI; equal bonus = push
-    ("mls-feder-vancouver-cup",    17, _mls_champ_pct("Feder"), "MLS-Cup"),
+    ("mls-korch-v-fryar-further",  40, None, None),  # Kalshi title: Columbus 10.5% v Cincy 5.5% (Dec 2); equal bonus = push
+    ("mls-feder-vancouver-cup",    36, _mls_champ_pct("Feder"), "MLS-Cup"),
     ("stock-korch-v-fryar-dec31",  19, None, None),  # SMCI -17.2% v AVGO -1.7% (Dec 2), ~20 trading days
     ("stock-wu-v-jens-dec31",      45, None, None),  # LULU -50.7% v SOFI -49.6% (Dec 2)
     ("actor-fryar-v-jamzee-dec31", 85, None, None),  # Avengers: Doomsday v Dune: Part Three (Dec 18)
