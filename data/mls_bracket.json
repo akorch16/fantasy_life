@@ -1,6 +1,6 @@
 {
-  "_note": "Real 2026 MLS Cup Playoffs bracket (set after the Nov 19 wild card games). Seeds 1-8 per conference; Round One pairs 1v8, 4v5, 2v7, 3v6 (best of 3), then the 1/8 winner meets the 4/5 winner and the 2/7 winner meets the 3/6 winner. While this file exists mls_playoffs.py plays from it instead of simulating the regular season and play-in. As series finish, add the winner's slug to the matching round in results (r1 = won Round One, semi = won the conference semifinal, conf_final = won the conference final, final = MLS Cup champion) so the simulation stops re-rolling them. Wild card: Cincinnati 3-1 at Orlando, Real Salt Lake 1-1 (pens) at Seattle. Round One (Nov 29): Cincinnati 2-0 Nashville, Columbus 2-0 Inter Miami, Charlotte 2-0 Chicago, Vancouver 2-0 Real Salt Lake, Dallas def. Portland; New England-Philadelphia, St. Louis-LAFC, San Jose-Houston go to Game 3 on Dec 2.",
-  "as_of": "2026-11-29",
+  "_note": "Real 2026 MLS Cup Playoffs bracket (set after the Nov 19 wild card games). Seeds 1-8 per conference; Round One pairs 1v8, 4v5, 2v7, 3v6 (best of 3), then the 1/8 winner meets the 4/5 winner and the 2/7 winner meets the 3/6 winner. While this file exists mls_playoffs.py plays from it instead of simulating the regular season and play-in. As series finish, add the winner's slug to the matching round in results (r1 = won Round One, semi = won the conference semifinal, conf_final = won the conference final, final = MLS Cup champion) so the simulation stops re-rolling them. Wild card: Cincinnati 3-1 at Orlando, Real Salt Lake 1-1 (pens) at Seattle. Round One (Nov 29): Cincinnati 2-0 Nashville, Columbus 2-0 Inter Miami, Charlotte 2-0 Chicago, Vancouver 2-0 Real Salt Lake, Dallas def. Portland; New England-Philadelphia, St. Louis-LAFC, San Jose-Houston go to Game 3 on Dec 2. Game 3s (Dec 2): New England over Philadelphia, St. Louis over LAFC, San Jose over Houston. Conference semis (Dec 5-6): New England 2-1 Columbus, Charlotte 3-1 Cincinnati, St. Louis 2-0 Dallas, Vancouver 4-2 San Jose.",
+  "as_of": "2026-12-07",
   "East": [
     "nashville",
     "inter-miami",
@@ -27,9 +27,17 @@
       "columbus",
       "charlotte",
       "vancouver",
-      "dallas"
+      "dallas",
+      "new-england",
+      "st-louis",
+      "san-jose"
     ],
-    "semi": [],
+    "semi": [
+      "charlotte",
+      "new-england",
+      "vancouver",
+      "st-louis"
+    ],
     "conf_final": [],
     "final": []
   }
