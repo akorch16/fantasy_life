@@ -61,35 +61,40 @@ FILM_PIPELINE = [
     # data/actress.json — check both files before adding a new title, and
     # prune it the same day its composite gets filled in. (The Social Reckoning, released Oct 9 and
     # pulled after ~$9M, sat here until late Nov adding a phantom ~$100M draw to Shep's actor score.)
+    # A film's draw is its gross BY DEC 31; simulate() adds only the part not already in the live data
+    # (rt x max(0, draw - earned)), so a title can stay listed after release without double-counting.
+    # "in_season" ($M by Dec 31, from opening-weekend tracking) replaces box_office x _in_season_share().
     {
         "title": "Avengers: Doomsday",
         "release": "2026-12-18",
-        "box_office": (350, 500, 700),
-        "rt": (68, 80, 90),
+        # Dec 13 tracking: opening $385-435M (record; Spider-Man: BND $360M). Big December openers earn
+        # ~2.0-2.4x the opening in their first 14 days (No Way Home $260M -> ~$580M by day 14).
+        "in_season": (700, 880, 1080),
+        "rt": (66, 78, 88),             # reviews embargoed to Dec 15; Kalshi KXRT median ~78
         "actor":   ["Mitchell", "Fryar"],
         "actress": ["Fryar"],
     },
     {
         "title": "Dune: Part Three",
         "release": "2026-12-18",
-        "box_office": (180, 280, 400),
-        "rt": (82, 91, 97),
+        "in_season": (165, 220, 290),   # Dec 13 tracking: opening $85-115M, ~2.2x by Dec 31
+        "rt": (74, 77, 80),             # RT 76-78% from ~130 reviews (lowest of the trilogy)
         "actor":   ["Jamzee", "Buckley"],
         "actress": ["Wu", "Fryar", "Buckley"],
     },
     {
         "title": "Behemoth!",
         "release": "2026-12-04",
-        "box_office": (25, 55, 100),   # Dec 4; mid-budget original — wide uncertainty
-        "rt": (50, 66, 80),
+        "box_office": (5, 7, 10),       # flopped: $4.0M after 9 days (Dec 13)
+        "rt": (77, 79, 81),
         "actor":   ["Mitchell"],
         "actress": [],
     },
     {
         "title": "Focker-in-Law",
         "release": "2026-11-25",
-        "box_office": (55, 95, 145),
-        "rt": (40, 58, 72),
+        "box_office": (66, 72, 80),     # $57.9M after 18 days (Dec 13)
+        "rt": (36, 38, 40),
         "actor":   [],
         "actress": ["Tim"],
     },
@@ -958,7 +963,7 @@ _PROP_DEFS = [
     ("mls-feder-vancouver-cup",    36, _mls_champ_pct("Feder"), "MLS-Cup"),
     ("stock-korch-v-fryar-dec31",  19, None, None),  # SMCI -17.2% v AVGO -1.7% (Dec 2), ~20 trading days
     ("stock-wu-v-jens-dec31",      45, None, None),  # LULU -50.7% v SOFI -49.6% (Dec 2)
-    ("actor-fryar-v-jamzee-dec31", 85, None, None),  # Avengers: Doomsday v Dune: Part Three (Dec 18)
+    ("actor-fryar-v-jamzee-dec31", 97, None, None),  # repriced Dec 13: tracking Avengers ~$400M open v Dune ~$100M
     ("actor-theo-v-shep-dec31",    18, None, None),  # Jumanji: Open World (Dec 25) v J.A. White's 114
 ]
 
@@ -1524,6 +1529,12 @@ def simulate(current_scores, odds, n=N_SIMS):
     stock_short = {pl: info.get("direction") == "S" for pl, info in DRAFT_PICKS_2026["Stock"].items()}
     today = datetime.datetime.now(datetime.timezone.utc).date()
     film_share = {f["title"]: _in_season_share(f.get("release"), today) for f in FILM_PIPELINE}
+    film_earned = {}   # $M of domestic gross per pipeline title already in the live actor/actress data
+    for p in current_scores:
+        for cat in ("actor", "actress"):
+            for m in (p["categories"].get(cat) or {}).get("movies") or []:
+                if m.get("box_office"):
+                    film_earned[m["title"]] = max(film_earned.get(m["title"], 0.0), m["box_office"] / 1e6)
 
     for _ in range(n):
         totals = dict(base)
@@ -1571,9 +1582,13 @@ def simulate(current_scores, odds, n=N_SIMS):
         actor_comp   = dict(current_actor_comp)
         actress_comp = dict(current_actress_comp)
         for film in FILM_PIPELINE:
-            box    = _sample_lognormal(*film["box_office"]) * film_share[film["title"]]
+            if "in_season" in film:
+                box = _sample_lognormal(*film["in_season"])
+            else:
+                box = _sample_lognormal(*film["box_office"]) * film_share[film["title"]]
             rt     = _sample_normal_capped(*film["rt"])
-            contrib = (rt / 100.0) * box
+            # only the gross not yet in the live data (already in actor/actress composites)
+            contrib = (rt / 100.0) * max(0.0, box - film_earned.get(film["title"], 0.0))
             for player in film["actor"]:
                 actor_comp[player]   = actor_comp.get(player, 0.0)   + contrib
             for player in film["actress"]:
