@@ -402,7 +402,7 @@ def fetch_kalshi_championship_probs(series_ticker, picks_dict, label):
 # Bump FALLBACK_AS_OF whenever entries below are refreshed or pruned —
 # it is printed in the run log so stale fallbacks are visible in CI.
 
-FALLBACK_AS_OF = "2026-06-15"
+FALLBACK_AS_OF = "2026-12-14"
 
 FALLBACK = {
     # NBA Finals: SETTLED — Knicks (Buckley) won
@@ -416,28 +416,16 @@ FALLBACK = {
     "nhl_conf_finals_west": {"Tim": 1.0},  # SETTLED: Golden Knights swept Avalanche 4-0
     "nhl_conf_finals_east": {"Jamzee": 1.0},  # SETTLED: Hurricanes won ECF
 
-    # MLB World Series (regular season, May 2026)
-    "mlb_champ": {
-        "Wu": 0.16, "Jens": 0.12, "Todd": 0.08, "Mitchell": 0.07,
-        "Shep": 0.06, "Feder": 0.05, "Theo": 0.04, "Tim": 0.04,
-        "Korch": 0.03, "Fryar": 0.03, "Jamzee": 0.03, "Buckley": 0.03,
-        "Molmen": 0.02,  # ~24% OTHER
-    },
-    # MLS Cup (regular season)
-    "mls_champ": {
-        "Molmen": 0.09, "Buckley": 0.08, "Theo": 0.08,
-        "Feder": 0.07, "Jamzee": 0.06, "Korch": 0.06, "Fryar": 0.05,
-        "Mitchell": 0.04, "Todd": 0.04, "Wu": 0.04,
-        "Shep": 0.03, "Tim": 0.03, "Jens": 0.03,  # ~30% OTHER
-    },
-    # NASCAR Cup Series
-    "nascar_champ": {
-        "Molmen": 0.14, "Korch": 0.11, "Theo": 0.09, "Fryar": 0.08,
-        "Todd": 0.07, "Mitchell": 0.05, "Feder": 0.05, "Wu": 0.04,
-        "Jamzee": 0.04, "Buckley": 0.03, "Jens": 0.03,
-        "Shep": 0.02, "Tim": 0.02,  # ~23% OTHER
-    },
+    # MLB World Series: SETTLED — Brewers (Buckley) won (bonuses.json MLB Buckley 13)
+    "mlb_champ": {"Buckley": 1.0},
+    # MLS Cup (Dec 18): Vancouver (Feder) vs New England (not a pick). Kalshi had
+    # Vancouver at 74% on 2026-12-14. Set to {"Feder": 1.0} or {} once the final is played.
+    "mls_champ": {"Feder": 0.74},
+    # NASCAR Cup: SETTLED — Larson (Molmen) won the Chase (bonuses.json NASCAR Molmen 13)
+    "nascar_champ": {"Molmen": 1.0},
 
+    # Golf + tennis below: every 2026 event has FINISHED and simulate() skips it via
+    # EVENT_END, so these pre-event odds only feed the (already settled) props.
     # Golf: win probability per major per pick
     "golf_us_open_win": {
         "Wu": 0.14, "Tim": 0.08, "Feder": 0.07, "Molmen": 0.10,

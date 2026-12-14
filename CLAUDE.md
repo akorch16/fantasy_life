@@ -36,9 +36,9 @@ Supabase also backs the sportsbook (sb_players, sb_bets) and draft room directly
 - **Players (13):** Tim, Wu, Jens, Todd, Mitchell, Shep, Theo, Feder, Fryar, Korch, Molmen, Jamzee, Buckley
 - **Categories (15):** NFL, NBA, MLB, NHL, NCAAF, NCAAB, Tennis, Golf, NASCAR, MLS, Actor, Actress, Musician, Country, Stock
 - **Key dates:** sportsbook MLB/MLS standings bets close Jul 1; Country (World Cup) scored from the tournament; season ends Dec 31, 2026
-- **Canonical picks:** `draft_picks_2026.py` (`DRAFT_PICKS_2026`). Also mirrored in
-  `projections.py` pick dicts and `headline.py` `DRAFT_SUMMARY` — keep all three in sync
-  until they're DRY'd to import from the canonical file.
+- **Canonical picks:** `draft_picks_2026.py` (`DRAFT_PICKS_2026`) is the only place picks live.
+  `projections.py` (`NBA_PICKS` etc.), `headline.py` (`DRAFT_SUMMARY`) and `audit.py` all import
+  from it, so edit picks there only.
 
 ## Source of truth per category
 
