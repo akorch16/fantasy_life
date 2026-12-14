@@ -12,6 +12,7 @@ Env:  KALSHI_API_KEY  (optional; falls back to static odds if unset/unavailable)
 import json
 import os
 import math
+import re
 import random
 import datetime
 import time
@@ -93,8 +94,11 @@ FILM_PIPELINE = [
     {
         "title": "Focker-in-Law",
         "release": "2026-11-25",
-        "box_office": (66, 72, 80),     # $57.9M after 18 days (Dec 13)
-        "rt": (36, 38, 40),
+        # The Numbers: $63.9M through Dec 13 (3rd weekend $6.0M, -34%); the live Box Office Mojo year
+        # listing lags (~$45M on Dec 14), which is fine: simulate() only adds the gross above it.
+        # Holiday weekdays + two more weekends add roughly $10-18M by Dec 31.
+        "in_season": (72, 77, 82),
+        "rt": (37, 38, 39),             # live RT 38% three weeks into release
         "actor":   [],
         "actress": ["Tim"],
     },
@@ -110,6 +114,11 @@ FILM_PIPELINE = [
 
 FILM_DECAY_DAYS = 12.0   # share grossed after d days of release ≈ 1 - exp(-d/12): 7d 44%, 14d 69%, 27d 89%, 36d 95%
                           # (holiday comps: No Way Home ~70% of its run by Dec 31 after 15 days, Aquaman ~56% after 11)
+
+
+def _film_key(title):
+    """Case/punctuation-insensitive title key (same rule as scrapers._norm_title / audit.norm_title)."""
+    return re.sub(r"[^a-z0-9]", "", (title or "").lower().replace("&", "and"))
 
 
 def _in_season_share(release, today=None):
@@ -1529,12 +1538,15 @@ def simulate(current_scores, odds, n=N_SIMS):
     stock_short = {pl: info.get("direction") == "S" for pl, info in DRAFT_PICKS_2026["Stock"].items()}
     today = datetime.datetime.now(datetime.timezone.utc).date()
     film_share = {f["title"]: _in_season_share(f.get("release"), today) for f in FILM_PIPELINE}
-    film_earned = {}   # $M of domestic gross per pipeline title already in the live actor/actress data
+    # $M of domestic gross per pipeline title already in the live actor/actress data, keyed by a
+    # case/punctuation-insensitive title so "Focker In-Law" in the live data still matches the pipeline.
+    film_earned = {}
     for p in current_scores:
         for cat in ("actor", "actress"):
             for m in (p["categories"].get(cat) or {}).get("movies") or []:
-                if m.get("box_office"):
-                    film_earned[m["title"]] = max(film_earned.get(m["title"], 0.0), m["box_office"] / 1e6)
+                if m.get("box_office") and not m.get("streaming"):
+                    k = _film_key(m["title"])
+                    film_earned[k] = max(film_earned.get(k, 0.0), m["box_office"] / 1e6)
 
     for _ in range(n):
         totals = dict(base)
@@ -1588,7 +1600,7 @@ def simulate(current_scores, odds, n=N_SIMS):
                 box = _sample_lognormal(*film["box_office"]) * film_share[film["title"]]
             rt     = _sample_normal_capped(*film["rt"])
             # only the gross not yet in the live data (already in actor/actress composites)
-            contrib = (rt / 100.0) * max(0.0, box - film_earned.get(film["title"], 0.0))
+            contrib = (rt / 100.0) * max(0.0, box - film_earned.get(_film_key(film["title"]), 0.0))
             for player in film["actor"]:
                 actor_comp[player]   = actor_comp.get(player, 0.0)   + contrib
             for player in film["actress"]:
