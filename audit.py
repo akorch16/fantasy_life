@@ -197,6 +197,7 @@ def check_films(scores, today):
         return
     from draft_picks_2026 import DRAFT_PICKS_2026 as PICKS
     players = {p['name']: p for p in scores.get('players', [])}
+    stale_flagged = set()   # pipeline titles already warned about (actor and actress share titles)
     for cat, fname in (('actor', 'data/actor.json'), ('actress', 'data/actress.json')):
         roster = load(fname, {'scores': []})
         owners = {v: k for k, v in PICKS[cat.capitalize()].items()}
@@ -227,9 +228,20 @@ def check_films(scores, today):
             if wanted and missing:
                 add('WARN', 'films', f'{cat}: FILM_PIPELINE counts "{film["title"]}" for {sorted(missing)} but '
                     f'the roster file does not list it for them')
-            if any(m.get('box_office') and not m.get('streaming') for _, m in resolved.get(t, [])):
-                add('ERROR', 'films', f'FILM_PIPELINE still simulates "{film["title"]}", which already has a real '
-                    f'box office — it is double-counted in the Monte Carlo. Remove it from FILM_PIPELINE.')
+            # simulate() adds only rt x max(0, draw - earned), so a released title may stay in the
+            # pipeline without double-counting. Flag it only when its draw can no longer add anything
+            # (tracking is stale: update the draw or prune the title).
+            earned = max((m['box_office'] / 1e6 for _, m in resolved.get(t, [])
+                          if m.get('box_office') and not m.get('streaming')), default=0.0)
+            if earned and film['title'] not in stale_flagged:
+                if 'in_season' in film:
+                    hi = film['in_season'][2]
+                else:
+                    hi = film['box_office'][2] * projections._in_season_share(film.get('release'), today)
+                if hi <= earned:
+                    stale_flagged.add(film['title'])
+                    add('WARN', 'films', f'FILM_PIPELINE "{film["title"]}": live gross ${earned:.1f}M already '
+                        f'exceeds its high-end draw (${hi:.1f}M by Dec 31) — it adds nothing; update or prune it')
 
 
 # ── 5. projections drift ─────────────────────────────────────────────────────

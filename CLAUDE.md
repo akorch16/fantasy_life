@@ -27,7 +27,7 @@ Supabase also backs the sportsbook (sb_players, sb_bets) and draft room directly
   Manual dispatch always passes `--force` (bypasses the 24h dedup guard); scheduled runs don't.
   scoring.py re-preserves `headline`/`headline_generated_at` when it rewrites scores.json.
 - `audit.yml` (1st & 15th, 15:17 UTC): `audit.py` — scripted health checks (unmatched picks, stale/unfrozen
-  categories near a season rollover, bonus bookkeeping, FILM_PIPELINE double-counts, projection drift,
+  categories near a season rollover, bonus bookkeeping, stale FILM_PIPELINE draws, projection drift,
   stale calendar) → opens an `audit` GitHub issue. Run `/fl-audit` for the judgment half.
 - `app.py`/`templates/` are the legacy Flask app — **not** the production frontend. Prod is `docs/`.
 
