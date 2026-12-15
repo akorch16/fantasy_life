@@ -71,7 +71,9 @@ FILM_PIPELINE = [
         # Dec 13 tracking: opening $385-435M (record; Spider-Man: BND $360M). Big December openers earn
         # ~2.0-2.4x the opening in their first 14 days (No Way Home $260M -> ~$580M by day 14).
         "in_season": (700, 880, 1080),
-        "rt": (66, 78, 88),             # reviews embargoed to Dec 15; Kalshi KXRT median ~78
+        # Dec 15: social reactions split (9 positive / 5 mixed / 4 negative of 18); Kalshi "above 75" fell
+        # from ~65% to ~17% overnight. Full reviews lift Dec 15, 3 PM PT; replace with the live RT once posted.
+        "rt": (58, 68, 77),
         "actor":   ["Mitchell", "Fryar"],
         "actress": ["Fryar"],
     },
