@@ -256,7 +256,8 @@ def check_projections(proj, scores, today):
     if not proj.get('kalshi_markets_used'):
         add('ERROR', 'projections', 'no Kalshi markets used — projections fell back to static odds '
             '(bad KALSHI_PRIVATE_KEY or dead tickers)')
-    total = sum(p.get('win_pct') or 0 for p in proj.get('players', []))
+    total = (sum(p.get('win_pct') or 0 for p in proj.get('players', []))
+             + sum(t.get('win_pct') or 0 for t in proj.get('ties') or []))   # ties for first are their own outcome
     if abs(total - 100) > 1.0:
         add('ERROR', 'projections', f'win_pct sums to {total:.2f}, not ~100')
     n = proj.get('n_simulations') or 0
