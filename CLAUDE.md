@@ -44,7 +44,7 @@ Supabase also backs the sportsbook (sb_players, sb_bets) and draft room directly
 
 | Category | Primary source | Notes |
 |---|---|---|
-| NFL, NCAAF, NASCAR, NCAAB | static dicts in scoring.py (NFL/NCAAF); `data/nascar.json` → Supabase → static (NASCAR); Supabase poll (NCAAB) | 2025 seasons frozen (NFL/NCAAF); NASCAR frozen at the real 2026 regular-season end (Aug 29, Coke Zero Sugar 400) since NASCAR resets all Chase qualifiers' points to a seed-based scale once the playoffs start — see `data/nascar.json`'s `_note` and `db.py repair_nascar_freeze()`; NCAAB frozen at the final 2025-26 AP Top 25 poll (Michigan won the title, April 2026) since this league's NCAAB category tracks that already-concluded season, not whatever a live scrape of a not-yet-started new season would show — see `db.py repair_ncaab_freeze()` |
+| NFL, NCAAF, NASCAR, NCAAB | static dicts in scoring.py (NFL/NCAAF); `data/nascar.json` → Supabase → static (NASCAR); Supabase poll (NCAAB) | 2025 seasons frozen (NFL/NCAAF); NASCAR frozen at the real 2026 regular-season end (Aug 29, Coke Zero Sugar 400) since NASCAR resets all Chase qualifiers' points to a seed-based scale once the playoffs start — see `data/nascar.json`'s `_note` and `db.py repair_nascar_freeze()`; NCAAB ranks on the final **pre-tournament** 2025-26 AP Top 25 (Mar 16, 2026; static `NCAAB_2026_PRE_TOURNEY_POLL` in scoring.py, which overrides the frozen Supabase row holding the post-title Apr 7 poll — see `db.py repair_ncaab_freeze()`); NCAAF ranks on the final **pre-playoff** Coaches Poll (Dec 7, 2025; `NCAAF_2025_PRE_CFP_POLL`). League ruling Dec 2026: polls taken before the postseason; postseason results score only as bonuses. Poll matching prefers exact names (Georgia Tech ≠ Georgia) |
 | NBA, MLB, NHL | Supabase (live scrape) | sports-reference daily; NHL was frozen/restored once already (2026-27 season rollover wiped it, see `db.py repair_nhl_freeze()`) |
 | Tennis | Supabase | women's rank gets +0.5 (Amend. 7.4) |
 | Golf | PGA Tour GraphQL API (statId 186) → `GOLF_2026_OWGR_STATIC` fallback | owgr.com 404s, ESPN 500s; PGA Tour AppSync key in scrapers.py `PGATOUR_API_KEY` |
@@ -163,7 +163,7 @@ Supabase also backs the sportsbook (sb_players, sb_bets) and draft room directly
   (`"streaming": true`) but score nothing; 2025 releases don't count (Oscar bonuses are separate).
 - **Musician:** 2 × weeks at #1 + top-10 song-weeks (each song counts, so a 9-song week = 9), from 2026
   weekly Hot 100 issues only. Grammy bonus: Record/Album/Song of the Year win +7, other win +3,
-  nomination +1.
+  nomination +1 — a win replaces its nomination point (Gaga 2026: 5 noms + 2 wins = 5 + 6 = 11; FKA twigs 1 win = 3).
 - **Bonus cap:** 13 per category (Amend. 7.14), **except Country, which is uncapped** (Oct 2026): Olympics + World Cup
   bonuses simply add (Fryar/Norway 13 + 4 = 17).
 - **Country/Olympics:** ranked by **total medal count**, not golds. World Cup by finish.
