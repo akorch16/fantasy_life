@@ -420,7 +420,7 @@ loadProjections()
     const nSims = (data.n_simulations || 10000).toLocaleString();
 
 
-    // Main standings table. A tie for first is its own row (win %, odds, projected shared total),
+    // Main standings table. A tie for first is its own row (win % and odds only),
     // slotted in by win %; player rows count outright wins only, so the Win% column sums to 100.
     const tieRows = (data.ties || []).filter(t => t.win_pct >= 0.05).map(t => ({ tie: true, ...t }));
     const rows = players.concat(tieRows).sort((a, b) =>
@@ -436,7 +436,7 @@ loadProjections()
           <td class="num"></td>
           <td class="num"></td>
           <td class="num"></td>
-          <td class="num"><strong>${p.projected_total.toFixed(1)}</strong></td>
+          <td class="num"></td>
           <td class="num"></td>
         </tr>` : `
         <tr>
