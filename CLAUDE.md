@@ -163,7 +163,7 @@ Supabase also backs the sportsbook (sb_players, sb_bets) and draft room directly
   (`"streaming": true`) but score nothing; 2025 releases don't count (Oscar bonuses are separate).
 - **Musician:** 2 × weeks at #1 + top-10 song-weeks (each song counts, so a 9-song week = 9), from 2026
   weekly Hot 100 issues only. Grammy bonus: Record/Album/Song of the Year win +7, other win +3,
-  nomination +1.
+  nomination +1 — a win replaces its nomination point (Gaga 2026: 5 noms + 2 wins = 5 + 6 = 11; FKA twigs 1 win = 3).
 - **Bonus cap:** 13 per category (Amend. 7.14), **except Country, which is uncapped** (Oct 2026): Olympics + World Cup
   bonuses simply add (Fryar/Norway 13 + 4 = 17).
 - **Country/Olympics:** ranked by **total medal count**, not golds. World Cup by finish.
