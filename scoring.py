@@ -267,7 +267,32 @@ NFL_2025_STANDINGS = {"standings": [
     {"team": "Arizona Cardinals",     "wins": 3,  "losses": 14, "win_pct": 0.176},
 ]}
 
-# 2025 NCAAF final US LBM Coaches Poll (released Jan 20, 2026, after CFP championship)
+# 2025 NCAAF final pre-playoff US LBM Coaches Poll (released Dec 7, 2025, after conference
+# championship weekend, before the CFP). League ruling (Dec 2026): NCAAF ranks on the last poll
+# BEFORE the playoff, not the post-championship final poll; playoff results score only as bonuses.
+# Source: https://www.afca.com/indiana-ranked-1-in-us-lbm-coaches-poll/
+NCAAF_2025_PRE_CFP_POLL = {"poll": [{"rank": r, "team": t} for r, t in [
+    (1, "Indiana"), (2, "Georgia"), (3, "Ohio State"), (4, "Texas Tech"), (5, "Oregon"),
+    (6, "Ole Miss"), (7, "Texas A&M"), (8, "Oklahoma"), (9, "Notre Dame"), (10, "Miami"),
+    (11, "Alabama"), (12, "Vanderbilt"), (13, "BYU"), (14, "Texas"), (15, "Utah"),
+    (16, "USC"), (17, "Michigan"), (18, "Tulane"), (19, "James Madison"), (20, "Arizona"),
+    (21, "Virginia"), (22, "Georgia Tech"), (23, "Tennessee"), (24, "Houston"), (25, "Navy"),
+]]}
+
+# 2025-26 NCAAB final pre-tournament AP Top 25 (released Mar 16, 2026, Selection Monday).
+# League ruling (Dec 2026): NCAAB ranks on the last poll BEFORE the NCAA tournament, not the
+# post-title final poll (Apr 7); tournament results score only as bonuses (Sweet 16 and up).
+# This static copy overrides the frozen Supabase NCAAB row (which holds the Apr 7 poll).
+NCAAB_2026_PRE_TOURNEY_POLL = {"poll": [{"rank": r, "team": t} for r, t in [
+    (1, "Duke"), (2, "Arizona"), (3, "Michigan"), (4, "Florida"), (5, "Houston"),
+    (6, "Iowa State"), (7, "UConn"), (8, "Purdue"), (9, "Virginia"), (10, "St. John's"),
+    (11, "Michigan State"), (12, "Gonzaga"), (13, "Illinois"), (14, "Arkansas"), (15, "Nebraska"),
+    (16, "Vanderbilt"), (17, "Kansas"), (18, "Alabama"), (19, "Wisconsin"), (20, "Texas Tech"),
+    (21, "North Carolina"), (22, "Saint Mary's"), (23, "Louisville"), (24, "Tennessee"), (25, "Miami (FL)"),
+]]}
+
+# 2025 NCAAF final US LBM Coaches Poll (released Jan 20, 2026, after CFP championship).
+# NOT used for scoring since the Dec 2026 ruling (see NCAAF_2025_PRE_CFP_POLL); kept for reference.
 NCAAF_2025_POLL = {"poll": [
     {"rank": 1,  "team": "Indiana Hoosiers",           "short": "Indiana",      "location": "Indiana"},
     {"rank": 2,  "team": "Miami Hurricanes",            "short": "Miami",        "location": "Miami"},
@@ -335,15 +360,15 @@ def compute_baseline_poll(category, data_key, reverse=False, static_data=None):
     for player, team in picks.items():
         raw = None
         if data:
-            for entry in data.get('poll', []):
-                entry_team = entry.get('team', '')
-                entry_short = entry.get('short', '')
-                entry_location = entry.get('location', '')
-                if (team_matches(team, entry_team) or
-                    team_matches(team, entry_short) or
-                    team_matches(team, entry_location)):
-                    raw = entry.get('rank')
-                    break
+            poll = data.get('poll', [])
+            names = lambda e: [e.get('team', ''), e.get('short', ''), e.get('location', '')]
+            # Exact name first: the fuzzy matcher is substring-based, so "Georgia Tech" would
+            # otherwise take Georgia's rank (and "Michigan" could take Michigan State's).
+            exact = [e for e in poll
+                     if any(n and n.lower().strip() == team.lower().strip() for n in names(e))]
+            hits = exact or [e for e in poll if any(team_matches(team, n) for n in names(e))]
+            if hits:
+                raw = hits[0].get('rank')
         raw_values[player] = raw if raw is not None else _MISSING_POLL_RANK
 
     ranks = rank_avg(raw_values, reverse=False)
@@ -778,8 +803,8 @@ def compute_all_scores():
         'NBA':      lambda: compute_baseline_sports('NBA',   'nba',     'win_pct'),
         'MLB':      lambda: compute_baseline_sports('MLB',   'mlb',     'win_pct'),
         'NHL':      lambda: compute_baseline_sports('NHL',   'nhl',     'points_pct'),
-        'NCAAF':    lambda: compute_baseline_poll('NCAAF',   'ncaaf',  static_data=NCAAF_2025_POLL),
-        'NCAAB':    lambda: compute_baseline_poll('NCAAB',   'ncaab'),
+        'NCAAF':    lambda: compute_baseline_poll('NCAAF',   'ncaaf',  static_data=NCAAF_2025_PRE_CFP_POLL),
+        'NCAAB':    lambda: compute_baseline_poll('NCAAB',   'ncaab',  static_data=NCAAB_2026_PRE_TOURNEY_POLL),
         'Tennis':   compute_baseline_tennis,
         'Golf':     compute_baseline_golf,
         'NASCAR':   compute_baseline_nascar,
