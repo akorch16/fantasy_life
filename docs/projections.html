@@ -420,11 +420,27 @@ loadProjections()
     const nSims = (data.n_simulations || 10000).toLocaleString();
 
 
-    // Main standings table
+    // Main standings table. A tie for first is its own row (win %, odds, projected shared total),
+    // slotted in by win %; player rows count outright wins only, so the Win% column sums to 100.
+    const tieRows = (data.ties || []).filter(t => t.win_pct >= 0.05).map(t => ({ tie: true, ...t }));
+    const rows = players.concat(tieRows).sort((a, b) =>
+      (b.win_pct - a.win_pct) || (b.projected_total - a.projected_total));
+    let rankN = 0;
     document.getElementById('proj-body').innerHTML =
-      players.map((p, i) => `
+      rows.map(p => p.tie ? `
+        <tr class="proj-tie">
+          <td class="rank-num num"></td>
+          <td><em>${p.players.join('–')} tie</em></td>
+          <td class="num ${winColor(p.win_pct)}">${fmtWinPct(p.win_pct)}%</td>
+          <td class="num">${oddsHtml(p.win_pct)}</td>
+          <td class="num"></td>
+          <td class="num"></td>
+          <td class="num"></td>
+          <td class="num"><strong>${p.projected_total.toFixed(1)}</strong></td>
+          <td class="num"></td>
+        </tr>` : `
         <tr>
-          <td class="rank-num num">${i + 1}</td>
+          <td class="rank-num num">${++rankN}</td>
           <td><strong>${p.name}</strong>${p.win_pct < 0.05 ? ' 💀' : ''}</td>
           <td class="num ${winColor(p.win_pct)}">${fmtWinPct(p.win_pct)}%</td>
           <td class="num">${oddsHtml(p.win_pct)}</td>

@@ -1507,6 +1507,7 @@ def simulate(current_scores, odds, n=N_SIMS):
     cat_add = {c: {name: 0.0 for name in players_list} for c in SIM_CATS}
     wins  = {name: 0 for name in players_list}
     top4s = {name: 0 for name in players_list}
+    ties  = {}   # (tied leaders,) -> [sims, sum of the shared total]
     totals = {}
 
     def add(cat, player, pts):
@@ -1614,7 +1615,17 @@ def simulate(current_scores, odds, n=N_SIMS):
 
         # Rank and tally
         ranked = sorted(players_list, key=lambda x: -totals[x])
-        wins[ranked[0]] += 1
+        top = totals[ranked[0]]
+        leaders = [x for x in ranked if abs(totals[x] - top) < 1e-9]
+        if len(leaders) == 1:
+            wins[ranked[0]] += 1
+        else:
+            # A tie for first is its own outcome (no league tiebreaker is modelled), not a win for
+            # whoever happens to sort first. Kept per group of tied players, with their shared total.
+            key = tuple(sorted(leaders))
+            t = ties.setdefault(key, [0, 0.0])
+            t[0] += 1
+            t[1] += top
         for name in ranked[:4]:
             top4s[name] += 1
         for name in players_list:
@@ -1622,6 +1633,10 @@ def simulate(current_scores, odds, n=N_SIMS):
 
     # Compile results
     out = {}
+    out_ties = sorted(
+        ({"players": list(k), "win_pct": round(c / n * 100, 4), "projected_total": round(tot / c, 1)}
+         for k, (c, tot) in ties.items()),
+        key=lambda t: -t["win_pct"])
     for name in players_list:
         sims = sorted(sim_totals[name])
         out[name] = {
@@ -1641,7 +1656,7 @@ def simulate(current_scores, odds, n=N_SIMS):
             wins_a = sum(ta > tb for ta, tb in zip(sim_totals[a], sim_totals[b]))
             pairwise[(a, b)] = wins_a / n
             pairwise[(b, a)] = 1.0 - wins_a / n
-    return out, pairwise
+    return out, pairwise, out_ties
 
 
 # ─── Main ──────────────────────────────────────────────────────────────────────
@@ -1663,7 +1678,7 @@ def run():
     odds["stock_model"] = _build_stock_model()
 
     print("\n── Running Monte Carlo simulation ─────────────────────────────")
-    sim_results, pairwise = simulate(current_scores, odds)
+    sim_results, pairwise, sim_ties = simulate(current_scores, odds)
 
     # Assemble output. projected_additional is derived from the SAME simulation as
     # projected_total, so PROJ == NOW + EXP always holds (a separate heuristic used to disagree).
@@ -1711,6 +1726,9 @@ def run():
         "fallback_as_of":  FALLBACK_AS_OF,
         "n_simulations":   N_SIMS,
         "players":         players_out,
+        # Ties for first: share of sims where these players finish level on top. Player win_pct
+        # counts outright wins only, so players + ties sum to 100.
+        "ties":            sim_ties,
         "prop_odds":       prop_odds,
     }
 
