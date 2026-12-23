@@ -68,14 +68,12 @@ FILM_PIPELINE = [
     {
         "title": "Avengers: Doomsday",
         "release": "2026-12-18",
-        # Dec 13 tracking: opening $385-435M (record; Spider-Man: BND $360M). Big December openers earn
-        # ~2.0-2.4x the opening in their first 14 days (No Way Home $260M -> ~$580M by day 14).
-        # Dec 16: reviews landed rotten, which usually costs legs rather than the presold opening, so the
-        # 14-day multiple is trimmed to ~1.9-2.1x (was 2.0-2.4x).
-        "in_season": (620, 800, 1000),
-        # Dec 15 review embargo: Tomatometer 46% on 69 reviews (Forbes, 6:30 PM ET), 49% later that night;
-        # first rotten Avengers film. The live OMDb RT replaces this once the scraper picks it up.
-        "rt": (44, 48, 53),
+        # Dec 23: $412.6M through Mon Dec 21 ($365M record opening + $47.2M record Monday), B CinemaScore.
+        # Christmas week adds roughly $270-380M more by Dec 31.
+        "in_season": (680, 730, 790),
+        # RT 39% on 369 reviews (Dec 23), also pinned as rt_score in data/actor.json + actress.json until
+        # OMDb carries it (the live value wins once it does).
+        "rt": (37, 39, 41),
         "actor":   ["Mitchell", "Fryar"],
         "actress": ["Fryar"],
     },
