@@ -80,8 +80,9 @@ FILM_PIPELINE = [
     {
         "title": "Dune: Part Three",
         "release": "2026-12-18",
-        "in_season": (165, 220, 290),   # Dec 13 tracking: opening $85-115M, ~2.2x by Dec 31
-        "rt": (74, 77, 80),             # RT 76-78% from ~130 reviews (lowest of the trilogy)
+        # Dec 23: $88.3M through Mon Dec 21 ($78M opening), A- CinemaScore; Christmas week adds ~$95-140M.
+        "in_season": (185, 205, 225),
+        "rt": (76, 77, 78),             # RT 77% on 348 reviews (Dec 23); pinned in data/*.json until OMDb has it
         "actor":   ["Jamzee", "Buckley"],
         "actress": ["Wu", "Fryar", "Buckley"],
     },
@@ -99,8 +100,9 @@ FILM_PIPELINE = [
         # The Numbers: $63.9M through Dec 13 (3rd weekend $6.0M, -34%); the live Box Office Mojo year
         # listing lags (~$45M on Dec 14), which is fine: simulate() only adds the gross above it.
         # Holiday weekdays + two more weekends add roughly $10-18M by Dec 31.
-        "in_season": (72, 77, 82),
-        "rt": (37, 38, 39),             # live RT 38% three weeks into release
+        # Dec 21: $69.1M through the 4th weekend ($2.7M); Christmas week adds ~$4-8M by Dec 31.
+        "in_season": (73, 75, 77),
+        "rt": (35, 36, 37),             # RT 36% on 165 reviews (Dec 23; OMDb still says 38, overridden in actress.json)
         "actor":   [],
         "actress": ["Tim"],
     },

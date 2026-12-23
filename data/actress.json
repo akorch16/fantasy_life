@@ -6,7 +6,8 @@
       "movies": [
         {
           "title": "Focker-in-Law",
-          "release_date": "2026-11-25"
+          "release_date": "2026-11-25",
+          "rt_score_override": 36
         }
       ]
     },
@@ -37,7 +38,8 @@
         },
         {
           "title": "Dune: Part Three",
-          "release_date": "2026-12-18"
+          "release_date": "2026-12-18",
+          "rt_score": 77
         }
       ]
     },
@@ -50,7 +52,8 @@
           "release_date": "2026-10-09",
           "box_office": 45145476,
           "rt_score": 99,
-          "composite": 44.69
+          "composite": 44.69,
+          "rt_score_override": 96
         },
         {
           "title": "The Life and Deaths of Wilson Shedd",
@@ -122,7 +125,8 @@
         },
         {
           "title": "Dune: Part Three",
-          "release_date": "2026-12-18"
+          "release_date": "2026-12-18",
+          "rt_score": 77
         },
         {
           "title": "Spider-Man: Brand New Day",
@@ -200,7 +204,8 @@
         },
         {
           "title": "Dune: Part Three",
-          "release_date": "2026-12-18"
+          "release_date": "2026-12-18",
+          "rt_score": 77
         },
         {
           "title": "Sacrifice",

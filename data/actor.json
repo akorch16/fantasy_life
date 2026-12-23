@@ -6,7 +6,8 @@
       "movies": [
         {
           "title": "Dune: Part Three",
-          "release_date": "2026-12-18"
+          "release_date": "2026-12-18",
+          "rt_score": 77
         }
       ]
     },
@@ -111,7 +112,8 @@
         },
         {
           "title": "Dune: Part Three",
-          "release_date": "2026-12-18"
+          "release_date": "2026-12-18",
+          "rt_score": 77
         }
       ]
     },
