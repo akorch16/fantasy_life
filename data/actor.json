@@ -23,7 +23,8 @@
         },
         {
           "title": "Avengers: Doomsday",
-          "release_date": "2026-12-18"
+          "release_date": "2026-12-18",
+          "rt_score": 39
         },
         {
           "title": "Behemoth!",
@@ -81,7 +82,8 @@
         },
         {
           "title": "Avengers: Doomsday",
-          "release_date": "2026-12-18"
+          "release_date": "2026-12-18",
+          "rt_score": 39
         }
       ]
     },
