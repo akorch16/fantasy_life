@@ -627,6 +627,9 @@ def compute_baseline_actor_actress(category):
                                 box_office = live_stats['box_office']
                             if live_stats.get('rt_score') is not None:
                                 rt_score = live_stats['rt_score']
+                        if m.get('rt_score_override') is not None:
+                            # Hand-checked Tomatometer for a title OMDb has stale (it lags RT by days/weeks).
+                            rt_score = m['rt_score_override']
                         movie_composite = m.get('composite')
                         if box_office is not None and rt_score is not None:
                             movie_composite = round((rt_score / 100.0) * (box_office / 1_000_000.0), 2)
