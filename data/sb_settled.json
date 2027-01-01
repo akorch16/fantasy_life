@@ -170,5 +170,21 @@
   {
     "id": "mls-feder-vancouver-cup",
     "outcome": "yes"
+  },
+  {
+    "id": "stock-korch-v-fryar-dec31",
+    "outcome": "no"
+  },
+  {
+    "id": "stock-wu-v-jens-dec31",
+    "outcome": "yes"
+  },
+  {
+    "id": "actor-fryar-v-jamzee-dec31",
+    "outcome": "yes"
+  },
+  {
+    "id": "actor-theo-v-shep-dec31",
+    "outcome": "no"
   }
 ]
