@@ -274,7 +274,10 @@ def main():
                                   "stale": source_of[cat] != "live" and (age is None or age > 3), "source": source_of[cat]}
 
     doc = {"players": players, "last_updated": now.strftime("%Y-%m-%d %H:%M UTC"), "season": SEASON,
-           "golf_data_stale": False, "data_freshness": freshness, "headline": NOTE, "headline_generated_at": None,
+           "golf_data_stale": False, "data_freshness": freshness,
+           # FL News (headline.py) writes headline + headline_generated_at here; keep them, else show the season note.
+           "headline": prev.get("headline") if prev.get("headline_generated_at") else NOTE,
+           "headline_generated_at": prev.get("headline_generated_at"),
            "score_history": hist, "live_categories": [c.lower() for c in LIVE]}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as f:

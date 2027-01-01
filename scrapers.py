@@ -956,6 +956,11 @@ def scrape_actress():
 
 # ── Refresh All ───────────────────────────────────────────────────────────────
 
+from datetime import date as _season_date
+SEASON_2026_END = _season_date(2026, 12, 31)
+POST_SEASON_SCRAPERS = {'Actor', 'Actress'}
+
+
 def refresh_all():
     import traceback
     print('\n🔄 Fantasy Life 2026 — Refreshing all data...\n')
@@ -975,6 +980,15 @@ def refresh_all():
         ('Country', scrape_country_gdp), ('Musician', scrape_billboard),
         ('Actor', scrape_actor), ('Actress', scrape_actress),
     ]
+    # The 2026 season ended Dec 31, 2026. From then on the live feeds show 2027 data (Yahoo's range=ytd restarts on
+    # Jan 1, golf/tennis rankings move, 2026-27 standings keep changing), which would silently rewrite the final 2026
+    # results. So only the film scrapers keep running: 2026 releases still in theaters keep earning domestic gross.
+    # The 2027 league is scored separately by scoring_2027.py.
+    from datetime import date as _date
+    if _date.today() > SEASON_2026_END:
+        skipped = [n for n, _ in all_scrapers if n not in POST_SEASON_SCRAPERS]
+        print(f'  ⏸ 2026 season over ({SEASON_2026_END}): keeping final values for {", ".join(skipped)}\n')
+        all_scrapers = [(n, fn) for n, fn in all_scrapers if n in POST_SEASON_SCRAPERS]
     for name, fn in all_scrapers:
         print(f'Scraping {name}...')
         try:
@@ -988,7 +1002,7 @@ def refresh_all():
 
     # Degradation summary: surface any live-scraped category that failed, so a
     # run leaning on stale data/*.json or static dicts is obvious at a glance.
-    LIVE_CATS = {'NBA', 'NHL', 'MLB', 'NCAAB', 'Tennis', 'Golf', 'NASCAR', 'MLS', 'Stock', 'Country', 'Musician'}
+    LIVE_CATS = {'NBA', 'NHL', 'MLB', 'NCAAB', 'Tennis', 'Golf', 'NASCAR', 'MLS', 'Stock', 'Country', 'Musician'} & set(results)
     degraded = [n for n, s in results.items() if n in LIVE_CATS and s != 'ok']
     if degraded:
         print(f'\n⚠ DEGRADED — {len(degraded)} live categor{"y" if len(degraded)==1 else "ies"} '

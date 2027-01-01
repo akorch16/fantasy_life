@@ -2,7 +2,8 @@
 """
 headline.py — Standalone FL News headline generator.
 Tavily news search (queries planned from docs/calendar.json) + Claude Sonnet 5.5 for generation.
-Reads/writes docs/scores.json in-place.
+Reads/writes the current season's scores file in-place (docs/scores_2027.json since Jan 1 2027; the 2026 league's
+last headline stays frozen in docs/scores.json). SEASON below picks the league: its picks, scores file and calendar.
 """
 import json, os, sys
 from typing import Optional
@@ -10,31 +11,51 @@ from pathlib import Path
 
 HEADLINE_MODEL = 'claude-sonnet-5-5'
 DOCS_DIR = Path(__file__).parent / 'docs'
-SCORES_PATH = DOCS_DIR / 'scores.json'
+SEASON = 2027
+SCORES_PATH = DOCS_DIR / ('scores.json' if SEASON == 2026 else f'scores_{SEASON}.json')
+CALENDAR_PATH = DOCS_DIR / ('calendar.json' if SEASON == 2026 else f'calendar_{SEASON}.json')
 
 # Draft pick reference for the prompt, built from the canonical source. All 15 categories: which ones are still
 # live is decided by the calendar's season windows (build_calendar_note tells the model which seasons are over).
 from draft_picks_2026 import DRAFT_PICKS_2026
+from draft_picks_2027 import DRAFT_PICKS_2027
 
-_HEADLINE_CATEGORIES = list(DRAFT_PICKS_2026)
+
+def _normalize_picks(picks: dict) -> dict:
+    """Same shape for every season: stocks as {'ticker', 'direction': 'L'|'S'} (2027 writes them 'TSLA (Short)')."""
+    import re
+    out = {}
+    for cat, owners in picks.items():
+        out[cat] = {}
+        for owner, v in owners.items():
+            if cat == 'Stock' and isinstance(v, str):
+                m = re.match(r'\s*([A-Z.]+)\s*\((Long|Short|L|S)\)', v, re.I)
+                v = {'ticker': m.group(1).upper(), 'direction': m.group(2)[0].upper()} if m else {'ticker': v.strip(), 'direction': 'L'}
+            out[cat][owner] = v
+    return out
+
+
+PICKS = _normalize_picks(DRAFT_PICKS_2026 if SEASON == 2026 else DRAFT_PICKS_2027)
+
+_HEADLINE_CATEGORIES = list(PICKS)
 
 def _build_draft_summary() -> str:
     lines = []
     for cat in _HEADLINE_CATEGORIES:
-        picks = DRAFT_PICKS_2026[cat]
+        picks = PICKS[cat]
         if cat == 'Stock':
             entries = [f"{p}={v['ticker']}({v['direction']})" for p, v in picks.items()]
         else:
             entries = [f"{p}={v.replace(' ', '').replace('.', '')}" for p, v in picks.items()]
-        label = 'Country(FIFAWorldCup)' if cat == 'Country' else cat
+        label = ('Country(FIFAWorldCup)' if SEASON == 2026 else "Country(Women'sWorldCup)") if cat == 'Country' else cat
         lines.append(f"{label}: " + ', '.join(entries))
     return '\n'.join(lines)
 
 DRAFT_SUMMARY = _build_draft_summary()
 
 
-# ── Search plan (from docs/calendar.json — the single league calendar) ───────
-# Every search window comes from docs/calendar.json, the same file the Calendar tab renders and projections reads:
+# ── Search plan (from the season's calendar: docs/calendar.json for 2026, docs/calendar_2027.json for 2027) ───────
+# Every search window comes from that calendar (calendar.json is also what the Calendar tab renders and projections reads):
 #   * events[].search  — event queries (Wimbledon, MLS Cup playoffs, ...). A query runs while today is inside
 #                        [start, search.end or end] + RESULTS_GRACE_DAYS, so it retires itself.
 #   * seasons[]        — each category's real season. While a season is active its generic queries run, and
@@ -48,7 +69,6 @@ PICK_GROUP_SIZE = 4         # active picks named per query (small groups: a pick
 PICK_QUERY_BUDGET = 20      # pick-group queries per day (active picks first, the rest rotate)
 QUIET_GROUP_SIZE = 7        # quiet (rotation) picks per query: one fresh article a week is enough, so cover more per search
 MAX_ACTIVE_QUERIES = 8      # cap on daily active-pick groups so quiet picks still rotate in
-CALENDAR_PATH = DOCS_DIR / 'calendar.json'
 
 
 def load_calendar() -> dict:
@@ -93,6 +113,9 @@ STOCK_COMPANY = {
     'COIN': 'Coinbase', 'LULU': 'Lululemon', 'SOFI': 'SoFi', 'NVDA': 'Nvidia', 'CVNA': 'Carvana', 'TSLA': 'Tesla',
     'CMG': 'Chipotle', 'PLTR': 'Palantir', 'AVGO': 'Broadcom', 'SMCI': 'Super Micro Computer', 'TTWO': 'Take-Two',
     'INTC': 'Intel', 'NEE': 'NextEra Energy',
+    # 2027 picks
+    'GS': 'Goldman Sachs', 'AMD': 'AMD', 'CTVA': 'Corteva', 'LLY': 'Eli Lilly', 'MU': 'Micron', 'VST': 'Vistra',
+    'CRWD': 'CrowdStrike', 'CEG': 'Constellation Energy', 'GOOGL': 'Alphabet',
 }
 
 
@@ -101,8 +124,8 @@ def _search_term(cat, pick):
 
 
 def pick_names(cat) -> list:
-    """Search terms for every 2026 pick in a category (stocks by ticker)."""
-    return [v['ticker'] if isinstance(v, dict) else v for v in DRAFT_PICKS_2026[cat].values()]
+    """Search terms for every pick in a category this season (stocks by ticker)."""
+    return [v['ticker'] if isinstance(v, dict) else v for v in PICKS[cat].values()]
 
 
 def _groups(items, size):
@@ -180,7 +203,7 @@ def search_coverage(cal=None) -> dict:
         if lost or '{names}' not in season['pick_query']:
             missing[cat] = lost or ['(pick_query has no {names} placeholder)']
     covered = {s['category'] for s in cal['seasons']}
-    for cat in DRAFT_PICKS_2026:
+    for cat in PICKS:
         if cat not in covered:
             missing[cat] = ['(no season window in calendar.json)']
     return missing
@@ -475,7 +498,7 @@ def billboard_official_snippets(today=None):
         r1, t1, a1 = cur[0]
         was = prev_rank.get((t1, a1))
         lines.append(f"- {tag} No. 1: {t1} by {a1}" + (" (new at No. 1)" if was and was != 1 else " (holds No. 1)" if was == 1 else ""))
-        picks = DRAFT_PICKS_2026['Musician']
+        picks = PICKS['Musician']
         for pick in picks.values():
             mine = [(r, t, a) for r, t, a in cur[:HOT100_TOP_N] if _norm_name(pick) in _credits(a)]
             if mine:
@@ -523,7 +546,7 @@ def stock_official_snippets(today=None):
     (>= STOCK_DAY_MOVE % on the last session or >= STOCK_WEEK_MOVE % over five sessions). Each line says whether the
     pick is long or short, and gives the pick's own year-to-date return (sign flipped for shorts, as scored)."""
     lines, movers = [], []
-    for owner, pick in DRAFT_PICKS_2026['Stock'].items():
+    for owner, pick in PICKS['Stock'].items():
         tk, short = pick['ticker'], pick.get('direction') == 'S'
         try:
             name, rows = _yahoo_daily(tk)
@@ -557,24 +580,24 @@ def active_picks(today, mlb_lines='', musicians=None, stocks=None) -> dict:
     if stocks:
         out['Stock'] = list(stocks)
     live = [l for l in (mlb_lines or '').splitlines() if 'in progress' in l]
-    teams = [t for t in DRAFT_PICKS_2026['MLB'].values() if any(t in l for l in live)]
+    teams = [t for t in PICKS['MLB'].values() if any(t in l for l in live)]
     if teams:
         out['MLB'] = teams
     try:   # NASCAR: picks in the top 8 of the Chase while races remain (data/nascar_chase.json, refreshed daily)
         chase = _json.load(open(Path(__file__).parent / 'data' / 'nascar_chase.json'))
         if any(_parse_d(r['date']) >= today for r in chase.get('remaining', [])):
             top = [s['driver'] for s in sorted(chase['standings'], key=lambda s: -s['points'])[:8]]
-            out['NASCAR'] = [d for d in DRAFT_PICKS_2026['NASCAR'].values() if d in top]
+            out['NASCAR'] = [d for d in PICKS['NASCAR'].values() if d in top]
     except Exception:
         pass
     for cat, path in (('Actor', 'actor.json'), ('Actress', 'actress.json')):   # a movie opened <=21 days ago or opens within 7
         try:
             roster = _json.load(open(Path(__file__).parent / 'data' / path))['scores']
             hot = [e['name'] for e in roster if any(
-                m.get('release_date') and not m.get('streaming')
+                m.get('release_date') and not m.get('streaming') and m['release_date'][:4] == str(SEASON)
                 and today - timedelta(days=21) <= _parse_d(m['release_date']) <= today + timedelta(days=7)
                 for m in e.get('movies', []))]
-            names = [p for p in DRAFT_PICKS_2026[cat].values() if _norm_name(p) in {_norm_name(h) for h in hot}]
+            names = [p for p in PICKS[cat].values() if _norm_name(p) in {_norm_name(h) for h in hot}]
             if names:
                 out[cat] = names
         except Exception:
@@ -586,16 +609,20 @@ _OWNERS = ('Tim', 'Wu', 'Jens', 'Todd', 'Mitchell', 'Shep', 'Theo', 'Feder',
            'Fryar', 'Korch', 'Molmen', 'Jamzee', 'Buckley')
 
 
+# Two-letter tickers (GS, MU in 2027) still have to count as pick words in the owner/pick check.
+_TICKERS = {v['ticker'].lower() for v in PICKS['Stock'].values()}
+
+
 def _owner_pick_words() -> dict:
     """{owner: set of lowercase words (>=3 chars) from all of their picks}."""
     import re
     words = {o: set() for o in _OWNERS}
-    for cat, picks in DRAFT_PICKS_2026.items():
+    for cat, picks in PICKS.items():
         for owner, pick in picks.items():
             if owner not in words:
                 continue
             text = pick.get('ticker', '') if isinstance(pick, dict) else str(pick)
-            words[owner].update(w for w in re.findall(r"[a-z0-9.]+", text.lower()) if len(w) >= 3)
+            words[owner].update(w for w in re.findall(r"[a-z0-9.]+", text.lower()) if len(w) >= 3 or w in _TICKERS)
     return words
 
 
@@ -611,7 +638,7 @@ def check_headline(headline: str) -> list:
         if owner not in words:
             problems.append(f"'{owner}' is not an FL player")
             continue
-        tokens = [w for w in re.findall(r"[a-z0-9.]+", phrase.lower()) if len(w) >= 3][-3:]
+        tokens = [w for w in re.findall(r"[a-z0-9.]+", phrase.lower()) if len(w) >= 3 or w in _TICKERS][-3:]
         if not any(t in words[owner] for t in tokens):
             problems.append(f"'{phrase.strip()}' is not one of {owner}'s picks")
     return problems
@@ -629,10 +656,11 @@ def generate_headline(scores_data: dict, news_snippets: str) -> Optional[str]:
 
         today_d = date.today()
         today = today_d.strftime('%B %d, %Y')
+        prev_season = SEASON - 1
         calendar_note = build_calendar_note(today_d)
         news_block = f'\nNews snippets from the last {MAX_SNIPPET_AGE_DAYS} days (today is {today}):\n{news_snippets}\n'
 
-        prompt = f"""You write punchy multi-sentence "FL News" ticker headlines for Fantasy Life 2026 — a 13-person fantasy league where each player drafted real sports teams, athletes, musicians, actors, and stocks.
+        prompt = f"""You write punchy multi-sentence "FL News" ticker headlines for Fantasy Life {SEASON} — a 13-person fantasy league where each player drafted real sports teams, athletes, musicians, actors, and stocks.
 
 Draft picks (FL player → their pick) — cover ALL categories, not just sports:
 {DRAFT_SUMMARY}
@@ -654,6 +682,7 @@ CRITICAL rules:
 - Never cross categories: an NBA team cannot win a Stanley Cup; a stock ticker is not a song chart.
 - The EVENT itself must have occurred within the last {MAX_SNIPPET_AGE_DAYS} days (today is {today}). A recent article referencing an older event (e.g. "biggest opening of the year" for a film that opened weeks ago) does NOT qualify — skip it.
 - Each snippet starts with its publication date in brackets. Prefer the most recently published snippets. A snippet marked [date unknown] may be an evergreen page — treat any result on it as suspect unless the snippet text itself dates the event within the last {MAX_SNIPPET_AGE_DAYS} days.
+- SEASON: this is the {SEASON} league. Only {SEASON} events score: a film released before {SEASON} (e.g. a December {prev_season} release still in theaters) is not news for an Actor/Actress pick, and never write about last season's results as if they counted now.
 - For Actor/Actress/Musician: only report if the film opened or the song charted within the last {MAX_SNIPPET_AGE_DAYS} days. EXCEPTION: a Billboard Hot 100 story about the current weekly chart (issue date within the coming/current week) counts for up to {WEEKLY_CHART_MAX_AGE_DAYS} days after publication, since the chart is weekly. Do NOT report on releases from weeks or months ago even if a recent article mentions them.
 - 3–5 sentences, max 60 words total
 - Never mention FL standings, point totals, or league positions
@@ -661,7 +690,7 @@ CRITICAL rules:
 {calendar_note}
 - Cover a MIX of categories — aim for at least 2 different categories (e.g. one sports + one music/stock/movie/WorldCup)
 - Format: "Pick (<em>FLPlayer</em>) result." — pick name first, FL owner in <em> tags in parentheses
-- Examples: "Knicks (<em>Buckley</em>) sweep Cavaliers (<em>Jens</em>) into the NBA Finals." / "NVDA (<em>Todd</em>) surges 9% on earnings." / "USA (<em>Wu</em>) blank Morocco 2-0 in World Cup opener." / "Taylor Swift (<em>Molmen</em>) hits #1 with new single."
+- Examples: "Knicks (<em>Korch</em>) sweep Cavaliers (<em>Fryar</em>) into the NBA Finals." / "NVDA (<em>Todd</em>) surges 9% on earnings." / "United States (<em>Molmen</em>) blank Brazil (<em>Shep</em>) 2-0 in Women's World Cup opener." / "Taylor Swift (<em>Molmen</em>) hits #1 with new single."
 - Use <em> tags ONLY around FL player names — never around pick names
 - Be specific: include series scores or % moves only if the snippet gives them
 - NO unsupported characterizations: do not call a result an "upset", "stunner", "shock", "collapse", "dominant" etc. unless a snippet uses that framing. Stick to what happened.

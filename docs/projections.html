@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Projections — Fantasy Life 2026</title>
+  <title>Projections — Fantasy Life 2027</title>
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -272,8 +272,7 @@
   <a href="./projections.html" class="nav-link active">Projections</a>
   <a href="./draft.html" class="nav-link" style="display:none">Draft</a>
   <a href="./sportsbook.html" class="nav-link">Sportsbook</a>
-  <a href="./index.html?season=2027" class="nav-link" id="nav-standings-2027" style="display:none">2027 Standings</a>
-  <a href="./projections.html?season=2027" class="nav-link" id="nav-proj-2027" style="display:none">2027 Projections</a>
+  <a href="./history.html" class="nav-link" id="nav-history">History</a>
 </nav>
 
 <div class="page">
@@ -367,9 +366,11 @@ function oddsHtml(pct) {
   return (odds > 0 ? '+' : '') + odds.toLocaleString('en-US');
 }
 
-// ?season=2027 shows the pre-season 2027 projections (docs/projections_2027.json, built from the draft rosters),
-// with 'Now' / '+Exp' computed against the live 2027 standings (docs/scores_2027.json).
-const SEASON_2027 = new URLSearchParams(location.search).get('season') === '2027';
+// Default: the 2027 projections (docs/projections_2027.json, built from the draft rosters), with 'Now' / '+Exp'
+// computed against the live 2027 standings (docs/scores_2027.json). ?season=2026 shows the final 2026 projections
+// (docs/projections.json + the Odds Over Time chart), reached from the History tab. ?season=2027 still works.
+const SEASON_2026 = new URLSearchParams(location.search).get('season') === '2026';
+const SEASON_2027 = !SEASON_2026;
 function loadProjections() {
   if (!SEASON_2027) return fetch('./projections.json').then(r => r.json());
   return Promise.all([
@@ -394,11 +395,14 @@ function loadProjections() {
     return proj;
   });
 }
-if (SEASON_2027) {
-  document.title = '2027 Projections — Fantasy Life';
-  document.getElementById('proj-page-title').innerHTML = '2027 Season <span>Projections</span>';
+if (SEASON_2026) {
+  document.title = '2026 Projections — Fantasy Life History';
+  document.getElementById('proj-page-title').innerHTML = '2026 Season <span>Projections</span>';
   document.querySelectorAll('.site-nav .nav-link.active').forEach(a => a.classList.remove('active'));
-  const nv = document.getElementById('nav-proj-2027'); if (nv) nv.classList.add('active');
+  const nv = document.getElementById('nav-history'); if (nv) nv.classList.add('active');
+}
+if (SEASON_2027) {
+  document.getElementById('proj-page-title').innerHTML = '2027 Season <span>Projections</span>';
   ['trend-header', 'trend-note', 'trend-wrap'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
 }
 

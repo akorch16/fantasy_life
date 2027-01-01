@@ -141,12 +141,17 @@ Supabase also backs the sportsbook (sb_players, sb_bets) and draft room directly
   the cache and flags it stale). MLB, MLS, NASCAR, Golf, Tennis, Actor, Actress, Musician, Country and Stock score 0 until their 2027
   seasons start. Bonuses live in `data/bonuses_2027.json` (same convention as `bonuses.json`); Country is uncapped and carries the
   Women's World Cup ladder in `Country_WWC` (13/9/6.5/4/2.5 by round eliminated, lost Round of 16 = 2.5 — assumed, unconfirmed).
-  Site: `index.html?season=2027` and `projections.html?season=2027` (nav tabs "2027 Standings" / "2027 Projections"); the 2026
-  pages are unchanged. `docs/projections_2027.json` is the static pre-season simulation from `draft_guide/season_sim_2027.py --site`
+  **Site default since Jan 1, 2027:** `index.html` and `projections.html` show 2027. The final 2026 league lives under the
+  **History** tab (`history.html`, which reads `scores.json` live), at `index.html?season=2026` / `projections.html?season=2026`
+  (`?season=2027` still works for old links). The 2026 pipeline keeps running so late 2026 fixes still land, but
+  `scrapers.py refresh_all()` skips every 2026 scraper except Actor/Actress after `SEASON_2026_END` (Dec 31) so 2027 data
+  (Yahoo YTD reset, ranking moves) can't rewrite final 2026 results. **FL News** covers 2027: `headline.py` `SEASON = 2027`
+  reads `draft_picks_2027.py` + `docs/calendar_2027.json` (search windows only; the Calendar tab and projections.py still read
+  `calendar.json`) and writes `docs/scores_2027.json`; `scoring_2027.py` preserves that headline. `docs/projections_2027.json` is the static pre-season simulation from `draft_guide/season_sim_2027.py --site`
   (guide odds, not refreshed daily); the page overlays live standings for Now/+Exp. Women's World Cup odds: `draft_guide/wwc_model.py`.
 - projections.py odds sources, in priority order: Kalshi live markets → Monte Carlo
   pairwise sim → standings-based normal approximation (`_mlb_h2h`/`_mls_h2h`/`_pts_h2h`) → static `FALLBACK`.
-- **League calendar: `docs/calendar.json` is the single source of truth.** The Calendar tab renders from it (status =
+- **League calendar: `docs/calendar.json` is the single source of truth** for the Calendar tab and projections (FL News for the 2027 league reads `docs/calendar_2027.json`). The Calendar tab renders from it (status =
   computed from dates, never typed), `headline.py` derives every search from it (`events[].search` windows + `seasons[]`:
   while a category's season is active every pick is searched by name, in groups of 4 for active picks / 7 for quiet ones, 20 group-queries/day, 8 results per query: ACTIVE picks
   first every day (top-20 Hot 100 song, MLB team in a live series, NASCAR top 8 in the Chase, movie in theaters; max 8 groups),
