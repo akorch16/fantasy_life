@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fantasy Life — History</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./shared.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0d0f14;
+      --surface:  #13161d;
+      --surface2: #1a1e28;
+      --border:   #232733;
+      --text:     #e8eaf0;
+      --muted:    #6b7280;
+      --dim:      #3a3f50;
+      --accent:   #f59e0b;
+      --blue:     #2d7dd2;
+      --gold:     #f59e0b;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.6rem;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .logo span { color: var(--blue); }
+    .header-logo-img {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background-size: cover;
+      background-position: center top;
+      background-image: url('./todd.jpg');
+      display: block;
+    }
+    .nav-link {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-decoration: none;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .nav-link:hover { color: var(--text); }
+    .nav-link.active { color: var(--blue); }
+
+    /* ── PAGE ── */
+    .page { max-width: 760px; margin: 0 auto; padding: 48px 24px 80px; }
+    .page-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: 0.06em; margin-bottom: 4px; }
+    .page-title span { color: var(--blue); }
+    .page-subtitle { font-size: 0.8rem; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase;
+                     letter-spacing: 0.08em; margin-bottom: 36px; }
+    .season-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin-bottom: 28px; }
+    .season-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+    .season-year { font-family: 'Bebas Neue', sans-serif; font-size: 2.2rem; letter-spacing: 0.06em; line-height: 1; }
+    .season-champ { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--gold); text-transform: uppercase; letter-spacing: 0.08em; }
+    .season-meta { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--muted); margin-bottom: 18px; }
+    .season-links { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .season-link { font-family: 'DM Mono', monospace; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em;
+                   color: var(--text); background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
+                   padding: 10px 16px; text-decoration: none; }
+    .season-link:hover { border-color: var(--blue); color: var(--blue); }
+    .final-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .final-table td { padding: 7px 4px; border-bottom: 1px solid var(--border); }
+    .final-table td.place { width: 36px; font-family: 'DM Mono', monospace; color: var(--muted); }
+    .final-table td.pts { text-align: right; font-family: 'DM Mono', monospace; }
+    .final-table tr.first td { color: var(--gold); font-weight: 600; }
+
+    /* .site-nav styles: shared.css */
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <a href="./index.html" class="header-logo-img"></a>
+    <a href="./index.html" class="logo" style="text-decoration:none;">Fantasy<span>Life</span></a>
+  </div>
+</header>
+<nav class="site-nav">
+  <a href="./index.html" class="nav-link">Leaderboard</a>
+  <a href="./rules.html" class="nav-link">Rules</a>
+  <a href="./calendar.html" class="nav-link">Calendar</a>
+  <a href="./trips.html" class="nav-link">Trips</a>
+  <a href="./projections.html" class="nav-link">Projections</a>
+  <a href="./draft.html" class="nav-link" style="display:none">Draft</a>
+  <a href="./sportsbook.html" class="nav-link">Sportsbook</a>
+  <a href="./history.html" class="nav-link active" id="nav-history">History</a>
+</nav>
+
+<div class="page">
+  <div class="page-title">League <span>History</span></div>
+  <div class="page-subtitle">Past seasons</div>
+
+  <div class="season-card">
+    <div class="season-head">
+      <div class="season-year">2026</div>
+      <div class="season-champ" id="champ-2026"></div>
+    </div>
+    <div class="season-meta" id="meta-2026">Loading final standings…</div>
+    <div class="season-links">
+      <a class="season-link" href="./index.html?season=2026">2026 Leaderboard</a>
+      <a class="season-link" href="./projections.html?season=2026">2026 Projections</a>
+    </div>
+    <table class="final-table" id="final-2026"></table>
+  </div>
+</div>
+
+<script>
+// Final 2026 standings, read live from docs/scores.json so any late 2026 correction shows up here too.
+fetch('./scores.json')
+  .then(r => r.json())
+  .then(data => {
+    const players = (data.players || []).slice().sort((a, b) => a.place - b.place || b.total - a.total);
+    const table = document.getElementById('final-2026');
+    players.forEach(p => {
+      const tr = document.createElement('tr');
+      if (p.place === 1) tr.className = 'first';
+      [['place', p.place === 1 ? '🏆' : String(p.place)], ['', p.name], ['pts', Number(p.total).toFixed(1)]].forEach(([cls, txt]) => {
+        const td = document.createElement('td');
+        if (cls) td.className = cls;
+        td.textContent = txt;
+        tr.appendChild(td);
+      });
+      table.appendChild(tr);
+    });
+    const champ = players.find(p => p.place === 1);
+    if (champ) document.getElementById('champ-2026').textContent = 'Champion: ' + champ.name;
+    document.getElementById('meta-2026').textContent = 'Final standings · updated ' + (data.last_updated || '');
+  })
+  .catch(() => { document.getElementById('meta-2026').textContent = 'Final standings unavailable right now.'; });
+</script>
+
+</body>
+</html>

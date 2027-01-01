@@ -1,0 +1,201 @@
+{
+  "_note": "FL News search plan for the 2027 league (headline.py, SEASON = 2027). Same shape as docs/calendar.json: seasons[] are each category's scoring window (every pick is searched while its window is open), events[].search are event queries that run from start to search.end (or end) plus a 2-day grace. Dates are inclusive; approx=true means the date is a best estimate, firm it up when the schedule is published. The Calendar tab and projections.py still read docs/calendar.json (2026).",
+  "season": 2027,
+  "seasons": [
+    {
+      "category": "NFL",
+      "start": "2026-09-10",
+      "end": "2027-02-14",
+      "pick_query": "{names} NFL"
+    },
+    {
+      "category": "NCAAF",
+      "start": "2026-08-29",
+      "end": "2027-01-25",
+      "pick_query": "{names} college football playoff",
+      "approx": true
+    },
+    {
+      "category": "NCAAB",
+      "start": "2026-11-02",
+      "end": "2027-04-05",
+      "pick_query": "{names} college basketball"
+    },
+    {
+      "category": "NBA",
+      "start": "2026-10-20",
+      "end": "2027-06-20",
+      "pick_query": "{names} NBA",
+      "approx": true
+    },
+    {
+      "category": "NHL",
+      "start": "2026-10-06",
+      "end": "2027-06-20",
+      "pick_query": "{names} NHL",
+      "approx": true
+    },
+    {
+      "category": "MLB",
+      "start": "2027-03-24",
+      "end": "2027-11-03",
+      "pick_query": "{names} MLB",
+      "generic": [
+        {
+          "query": "MLB baseball results standings 2027 this week",
+          "start": "2027-03-24",
+          "end": "2027-09-26"
+        }
+      ]
+    },
+    {
+      "category": "MLS",
+      "start": "2027-02-20",
+      "end": "2027-12-12",
+      "pick_query": "{names} MLS",
+      "generic": [
+        {
+          "query": "MLS results 2027 this week",
+          "start": "2027-02-20",
+          "end": "2027-11-07"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "category": "NASCAR",
+      "start": "2027-02-14",
+      "end": "2027-11-07",
+      "pick_query": "{names} NASCAR Cup",
+      "generic": [
+        {
+          "query": "NASCAR Cup Series race results 2027 this week",
+          "start": "2027-02-14",
+          "end": "2027-11-07"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "category": "Golf",
+      "start": "2027-01-07",
+      "end": "2027-11-21",
+      "pick_query": "{names} golf"
+    },
+    {
+      "category": "Tennis",
+      "start": "2027-01-01",
+      "end": "2027-11-21",
+      "pick_query": "{names} tennis"
+    },
+    {
+      "category": "Country",
+      "start": "2027-06-24",
+      "end": "2027-07-25",
+      "pick_query": "{names} Women's World Cup"
+    },
+    {
+      "category": "Stock",
+      "start": "2027-01-04",
+      "end": "2027-12-31",
+      "pick_query": "{names} stock"
+    },
+    {
+      "category": "Musician",
+      "start": "2027-01-01",
+      "end": "2027-12-31",
+      "pick_query": "{names} Billboard Hot 100",
+      "generic": [
+        {
+          "query": "{today} Billboard Hot 100 chart number one new entry this week",
+          "start": "2027-01-01",
+          "end": "2027-12-31"
+        }
+      ]
+    },
+    {
+      "category": "Actor",
+      "start": "2027-01-01",
+      "end": "2027-12-31",
+      "pick_query": "{names} movie box office",
+      "generic": [
+        {
+          "query": "{today} domestic US box office opening weekend results North America",
+          "start": "2027-01-01",
+          "end": "2027-12-31"
+        }
+      ]
+    },
+    {
+      "category": "Actress",
+      "start": "2027-01-01",
+      "end": "2027-12-31",
+      "pick_query": "{names} movie box office"
+    }
+  ],
+  "events": [
+    {
+      "name": "NFL Playoffs",
+      "start": "2027-01-16",
+      "end": "2027-02-14",
+      "label": "Jan 16 – Feb 14",
+      "search": {
+        "label": "NFL playoffs",
+        "query": "NFL playoffs 2027 game results"
+      }
+    },
+    {
+      "name": "College Football Playoff",
+      "start": "2026-12-18",
+      "end": "2027-01-25",
+      "label": "through Jan 25",
+      "approx": true,
+      "search": {
+        "label": "College Football Playoff",
+        "query": "College Football Playoff results"
+      }
+    },
+    {
+      "name": "Australian Open",
+      "start": "2027-01-17",
+      "end": "2027-01-31",
+      "label": "Jan 17 – 31",
+      "approx": true,
+      "search": {
+        "label": "Australian Open tennis",
+        "query": "Australian Open 2027 tennis results today"
+      }
+    },
+    {
+      "name": "Super Bowl LXI",
+      "start": "2027-02-14",
+      "end": "2027-02-14",
+      "label": "Feb 14",
+      "search": {
+        "label": "Super Bowl LXI",
+        "query": "Super Bowl LXI result"
+      }
+    },
+    {
+      "name": "NCAA Tournament",
+      "start": "2027-03-16",
+      "end": "2027-04-05",
+      "label": "Mar 16 – Apr 5",
+      "approx": true,
+      "search": {
+        "label": "NCAA tournament",
+        "query": "NCAA men's basketball tournament 2027 results"
+      }
+    },
+    {
+      "name": "FIFA Women's World Cup 2027",
+      "start": "2027-06-24",
+      "end": "2027-07-25",
+      "label": "Jun 24 – Jul 25",
+      "search": {
+        "label": "Women's World Cup",
+        "query": "FIFA Women's World Cup 2027 match results today"
+      }
+    }
+  ]
+}

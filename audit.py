@@ -318,9 +318,12 @@ def check_calendar(today):
             add('ERROR', 'calendar', f'season {s["category"]} ends before it starts')
     try:
         import headline
-        for cat, lost in headline.search_coverage(cal).items():
-            add('ERROR', 'calendar', f'FL News can never search {cat} picks: {", ".join(lost)}')
-        n = len(headline.pick_query_pool(today, cal))
+        # FL News searches the current league (headline.SEASON) with that season's calendar (calendar_2027.json
+        # from 2027), so coverage is checked against the calendar headline.py actually loads.
+        hcal = headline.load_calendar()
+        for cat, lost in headline.search_coverage(hcal).items():
+            add('ERROR', 'calendar', f'FL News ({headline.SEASON}) can never search {cat} picks: {", ".join(lost)}')
+        n = len(headline.pick_query_pool(today, hcal))
         days = -(-n // headline.PICK_QUERY_BUDGET) if n else 0
         add('INFO', 'calendar', f'FL News search: {n} pick groups active today, every pick searched at least every '
             f'{days} day(s) ({headline.PICK_QUERY_BUDGET} pick queries/day)')
