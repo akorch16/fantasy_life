@@ -553,6 +553,7 @@ def stock_official_snippets(today=None):
         except Exception as e:
             print(f'  ⚠ market data unavailable for {tk}: {e}')
             continue
+        rows = [r for r in rows if r[0].year == SEASON]   # early January: Yahoo's ytd can still be last year's
         if len(rows) < 6:
             continue
         if name:
