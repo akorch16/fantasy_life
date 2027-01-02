@@ -66,5 +66,18 @@
       "tour": "WTA"
     }
   ],
-  "_updated": "2026-08-12"
+  "_updated": "2026-08-12",
+  "outside_top_20": [
+    {
+      "player": "Amanda Anisimova",
+      "rank": 23,
+      "tour": "WTA"
+    },
+    {
+      "player": "Jasmine Paolini",
+      "rank": 35,
+      "tour": "WTA"
+    }
+  ],
+  "_outside_top_20_note": "Year-end 2026 WTA singles ranks (final rankings after the WTA Finals, Nov 2026) for picks below the top 20 that the live Wikipedia table lists. Used only for picks the chosen source doesn't list."
 }
