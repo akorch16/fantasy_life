@@ -413,12 +413,23 @@ def compute_baseline_tennis():
         'Tennis', 'rankings', 'tennis', TENNIS_2026_RANKINGS_STATIC,
         TENNIS_2026_RANKINGS_STATIC.get('as_of', '2026-08-12'))
 
+    # The live Wikipedia table only lists each tour's top 20, so a pick ranked
+    # lower would score as unranked (tied last). data/tennis.json's
+    # `outside_top_20` holds hand-checked ranks for those picks; it only fills
+    # picks the chosen source doesn't list, so it never overrides live data.
+    supplement = (_load_local_json('tennis') or {}).get('outside_top_20', [])
+
     adjusted = {}
     for player, name in picks.items():
         raw = None
         gender = TENNIS_GENDER.get(name, 'M')
         if data:
             for entry in data.get('rankings', []):
+                if name_matches(name, entry.get('player', '')):
+                    raw = entry.get('rank')
+                    break
+        if raw is None:
+            for entry in supplement:
                 if name_matches(name, entry.get('player', '')):
                     raw = entry.get('rank')
                     break
